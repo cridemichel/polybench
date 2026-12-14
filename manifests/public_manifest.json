@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "name": "polybench-public-v2",
+  "name": "polybench-public",
   "datasets": [
     {
       "id": "fp32_tier_a_d04",
