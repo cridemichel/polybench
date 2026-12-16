@@ -7,10 +7,10 @@
 
 ## Catalog Summary
 
-- **Total Shards:** **55** (25 gzip-compressed `.pbench.gz`, 30 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **515,945**
-- **Total Footprint:** **85.00 MB** on-wire / **149.73 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **55 / 55** shards certified (`cert_hash` verified)
+- **Total Shards:** **59** (26 gzip-compressed `.pbench.gz`, 33 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **518,089**
+- **Total Footprint:** **88.73 MB** on-wire / **159.96 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **59 / 59** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -24,14 +24,15 @@
 | **6. Low-Degree Real (D = 1..3)** | 3 | 1,536 | 1–3 | real | 242.3 KB | 3/3 | `pareto_bench`, `pr_gate` |
 | **7. Medium-Degree Real (D = 5..16)** | 6 | 14,336 | 5–16 | real | 6.21 MB / 8.78 MB | 6/6 | `pareto_bench`, `pr_gate`, `soak` |
 | **8. High-Degree & D>64 Fallback (D = 20..70)** | 5 | 2,752 | 20–70 | real | 3.84 MB / 5.02 MB | 5/5 | `pareto_bench`, `pr_gate`, `soak` |
-| **9. Complex General-Degree (D = 8, 16)** | 2 | 768 | 8–16 | complex | 555.6 KB | 2/2 | `pareto_bench`, `pr_gate` |
+| **9. Complex General-Degree (D = 8, 16)** | 3 | 792 | 4–24 | complex | 642.1 KB | 3/3 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **10. Warm-Start Continuation (Real & Complex)** | 5 | 8,320 | 4–8 | complex, real | 1.89 MB / 2.73 MB | 5/5 | `pareto_bench`, `pr_gate` |
 | **11. FP32 Tier-A (Real & Complex, 24-bit)** | 4 | 2,048 | 4–8 | complex, real | 743.5 KB | 4/4 | `pareto_bench`, `pr_gate` |
-| **12. Ill-Conditioned, Clusters & Multiplicity** | 3 | 19 | 5–16 | real | 13.2 KB | 3/3 | `pr_gate`, `targeted_debug` |
+| **12. Ill-Conditioned, Clusters & Multiplicity** | 4 | 43 | 4–16 | real | 25.6 KB | 4/4 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 2 | 41 | 5–252 | real | 379.8 KB | 2/2 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 6 | 41,472 | 4–12 | real | 9.49 MB / 14.49 MB | 6/6 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
 | **16. Large-N Memory, GPU & Statistical Tail Soak** | 3 | 400,000 | 4 | real | 53.15 MB / 103.76 MB | 3/3 | `nightly`, `pareto_bench`, `soak` |
+| **Other** | 2 | 2,096 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -99,7 +100,7 @@
 | `poly_well_cond_d64` | 128 | 64 | real | 53b/256b | 0.33 / 32.51 | `stratified` | 454.8 KB | CERTIFIED (`650b00d6aa`, vieta `4.8e-31`) | 128 well-conditioned Gaussian real polynomials of degree 64. |
 | `poly_well_cond_d70` | 64 | 70 | real | 53b/256b | 0.32 / 21.53 | `stratified` | 248.8 KB | CERTIFIED (`3db9f236e7`, vieta `5.0e-31`) | 64 well-conditioned Gaussian real polynomials of degree 70. |
 
-### 9. Complex General-Degree (D = 8, 16) (2 shards)
+### 9. Complex General-Degree (D = 8, 16) (3 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -125,7 +126,7 @@
 | `fp32_tier_a_d04` | 512 | 4 | real | 24b/256b | 1.31 / 23.99 | `stratified` | 126.8 KB | CERTIFIED (`7be89fa41f`, vieta `6.3e-32`) | 512 Tier-A (<=24-bit exact FP32) degree-4 polynomials backed by 256-bit MPSolve oracle; evaluates FP32, FP64, DD106, and MPFR bit-exactly. |
 | `fp32_tier_a_d08` | 512 | 8 | real | 24b/256b | 0.94 / 33.75 | `stratified` | 230.8 KB | CERTIFIED (`129600525d`, vieta `1.1e-31`) | 512 Tier-A (<=24-bit exact FP32) degree-8 polynomials backed by 256-bit MPSolve oracle; evaluates FP32, FP64, DD106, and MPFR bit-exactly. |
 
-### 12. Ill-Conditioned, Clusters & Multiplicity (3 shards)
+### 12. Ill-Conditioned, Clusters & Multiplicity (4 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -159,6 +160,11 @@
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 
+### Other / Custom Shards (2 shards)
+
+| Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
+| :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+
 ## Soak Shards & Working-Set Sizing
 
 | Shard ID | Polys | Deg | Domain | Est. FP32 Working Set | Est. FP64 Working Set | Cache / Target Tier |
@@ -183,11 +189,11 @@ For DRAM-bound CPU/OpenMP bandwidth soak, CUDA GPU SM saturation (`256k–4M` la
 
 ```bash
 # 1. Verify O(1) shard certification attestations (cert_hash + SHA-256 bindings)
-polybench certify --verify-manifest manifests/public_manifest.json
+polybench certify --verify-manifest /mnt/c/Users/crist/.gemini/antigravity/worktrees/polybench/feat_v19_soak_compression_docs/manifests/public_manifest.json
 
 # 2. Query catalog metadata without downloading shards
-polybench catalog query --manifest manifests/public_manifest.json --recommended-for pr_gate --exclude-tag soak
+polybench catalog query --manifest /mnt/c/Users/crist/.gemini/antigravity/worktrees/polybench/feat_v19_soak_compression_docs/manifests/public_manifest.json --recommended-for pr_gate --exclude-tag soak
 
 # 3. Fetch only lightweight PR-gate shards (never pulls large soak shards on PR CI)
-polybench fetch --manifest manifests/public_manifest.json --recommended-for pr_gate --exclude-tag soak --exclude-tag tier_c
+polybench fetch --manifest /mnt/c/Users/crist/.gemini/antigravity/worktrees/polybench/feat_v19_soak_compression_docs/manifests/public_manifest.json --recommended-for pr_gate --exclude-tag soak --exclude-tag tier_c
 ```

@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "name": "polybench-public-datasets-v6",
+  "name": "polybench-public-datasets-v7",
   "datasets": [
     {
       "id": "fp32_tier_a_cmplx_d04",
