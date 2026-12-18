@@ -47,7 +47,7 @@ polybench certify --update-manifest manifests/public_manifest.json --cache-dir d
 
 # O(1) CI gate: verify cert_hash and SHA-256 bindings across federated manifests (milliseconds, no multiprecision math)
 polybench certify \
-  --verify-manifest manifests/public_manifest.json \
+  --verify-manifest manifests/public_manifest.json
 ```
 
 ---
@@ -68,13 +68,13 @@ polybench catalog export \
 # Generate human-readable Markdown catalog documentation (Single Source of Truth)
 polybench catalog docs \
   --manifest manifests/public_manifest.json \
-  --title "polybench Public & Soak Dataset Catalog" \
+  --title "polybench Public Dataset Catalog" \
   --output docs/datasets.md
 
 # Enforce zero documentation drift in CI (exits 1 with unified diff on mismatch)
 polybench catalog docs \
   --manifest manifests/public_manifest.json \
-  --title "polybench Public & Soak Dataset Catalog" \
+  --title "polybench Public Dataset Catalog" \
   --check docs/datasets.md
 
 # Render standalone HTML catalog page
@@ -94,8 +94,9 @@ polybench fetch \
   --recommended-for pr_gate --exclude-tag soak --exclude-tag tier_c \
   --verify-cert --cache-dir /tmp/polybench_cache
 
-# Nightly / Soak CI: fetch deep-oracle .pbench.gz shards (optionally pre-decompressed in cache)
-polybench fetch \
+# Private Federated Manifests: fetch from private GitHub Releases using GITHUB_TOKEN / POLYBENCH_GITHUB_TOKEN (or `gh auth login`)
+GITHUB_TOKEN="$GH_TOKEN" polybench fetch \
+  --manifest path/to/private_manifest.json \
   --verify-cert --cache-dir /tmp/polybench_cache
 ```
 
@@ -139,7 +140,7 @@ polybench dashboard check --history _dash/history.jsonl --max-slowdown-pct 15.0
 
 Producers run **offline** to build immutable shards and are never linked by benchmark consumers:
 
-- `producers/generate_public_datasets.py` — Generates the 51 standard public shards (`public_manifest.json`).
+- `producers/generate_public_datasets.py` — Generates the 44 public benchmark shards (`public_manifest.json`).
 - `producers/mpsolve_fast_producer.cpp` — High-throughput `libmps` (MPSolve 3.2) + OpenMP 256/512-bit batch solver.
 - `producers/mpmath_producer.py` — Secondary independent oracle for 2-oracle consensus checks.
 - `producers/validate_shard.py` — Validates format headers, SHA-256, oracle radii, and manifest sync.

@@ -71,7 +71,7 @@ def build_explorer_notebook() -> Path:
             "Interactive evaluation and bug-discovery tool built on [`polybench`](https://github.com/cristianburrini/polybench) (MIT).\n\n"
             "### How to Use\n"
             "1. Click **Runtime → Run all** to open the 3-step Explorer UI below.\n"
-            "2. **Step 1 (Datasets):** filter the 51 curated 256-bit dual-oracle shards by category, domain, or search term, check the shards you want, and pick Sampling & Evaluation Mode.\n"
+            "2. **Step 1 (Datasets):** filter the 44 curated 256-bit dual-oracle shards by category, domain, or search term, check the shards you want, and pick Sampling & Evaluation Mode.\n"
             "3. **Step 2 (Solvers):** select one or more built-in registry solvers to compare side-by-side.\n"
             "4. **Step 3 (Results & Drilldown):** inspect the comparative performance & accuracy scorecard (error rate, aggregate median/P90/P99 latency, throughput), click any dataset to browse test cases (with exact in-process per-case latency for scalar/C++ CLI solvers), click any Test Case ID for Algebraic / Python / C++ views and plots, and click **Create Issue Bundle** to package discovered failures for [`issue_report.ipynb`](https://colab.research.google.com/github/cristianburrini/polybench/blob/master/notebooks/issue_report.ipynb)."
         ),
@@ -83,7 +83,7 @@ def build_explorer_notebook() -> Path:
             "---\n\n"
             "### Further Analysis & Documentation\n\n"
             "- **[Documentation Hub](https://github.com/cristianburrini/polybench/blob/master/docs/README.md)** · "
-            "**[Dataset Catalog (51 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** · "
+            "**[Dataset Catalog (44 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** · "
             "**[Python API](https://github.com/cristianburrini/polybench/blob/master/docs/api_python.md)** · "
             "**[C++ API](https://github.com/cristianburrini/polybench/blob/master/docs/api_cpp.md)**\n"
             "- **[Multi-Issue Bug Report Runner (Colab)](https://colab.research.google.com/github/cristianburrini/polybench/blob/master/notebooks/issue_report.ipynb)** — open exported `.json` Issue Bundles to share & verify fixes\n"
@@ -127,7 +127,7 @@ def build_issue_report_notebook() -> Path:
             "---\n\n"
             "### Further Analysis & Documentation\n\n"
             "- **[Documentation Hub](https://github.com/cristianburrini/polybench/blob/master/docs/README.md)** — architecture, installation, and guides\n"
-            "- **[Dataset Catalog (51 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** — ACM TOMS 1010, extreme scales, clusters, graphics/ray-tracing, warm-start, multiprecision\n"
+            "- **[Dataset Catalog (44 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** — ACM TOMS 1010, Jenkins–Traub, MPSolve, Aurentz, graphics/ray-tracing, warm-start, multiprecision\n"
             "- **[Python API & CLI Reference](https://github.com/cristianburrini/polybench/blob/master/docs/api_python.md)** · **[C++17 API Reference](https://github.com/cristianburrini/polybench/blob/master/docs/api_cpp.md)**\n"
             "- **[API & Custom Case Analysis Demo (Colab)](https://colab.research.google.com/github/cristianburrini/polybench/blob/master/notebooks/01_api_and_case_analysis.ipynb)** — run solvers on individual cases, subsets, or custom datasets and build custom analyses\n"
             "- **[Off-Band Issue Reporting Guide](https://github.com/cristianburrini/polybench/blob/master/docs/issue_reporting.md)** — schema, `polybench issue encode/run` CLI, and Markdown / HTML / PDF export"
@@ -149,7 +149,7 @@ def build_api_demo_notebook() -> Path:
             f"# `polybench` Python API & Custom Case Analysis Demo\n\n"
             f"[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)]({colab_url})\n\n"
             "Hands-on walkthrough of the [`polybench`](https://github.com/cristianburrini/polybench) Python API:\n"
-            "1. Query the 51-shard catalog without downloading binary files.\n"
+            "1. Query the 44-shard catalog without downloading binary files.\n"
             "2. Run a solver on a **single polynomial case** and inspect coefficients, 256-bit oracle roots, and residuals.\n"
             "3. Run and compare multiple solvers on a **dataset subset or full shard** using `CallableAdapter` and `Runner`.\n"
             "4. Wrap a **CLI / subprocess solver** with per-case timeout isolation.\n"
@@ -161,7 +161,7 @@ def build_api_demo_notebook() -> Path:
         nbf.v4.new_code_cell(_colab_bootstrap_code(need_matplotlib=True, load_store=False)),
         nbf.v4.new_markdown_cell(
             "## 1. Query the Dataset Catalog (Metadata-Only)\n\n"
-            "`store.query(...)` filters across all 51 shards using manifest metadata without downloading binaries."
+            "`store.query(...)` filters across all 44 shards using manifest metadata without downloading binaries."
         ),
         nbf.v4.new_code_cell(
             "CACHE_DIR = REPO_ROOT / 'datasets_out' if (REPO_ROOT / 'datasets_out').is_dir() else Path('/tmp/polybench_cache')\n"
@@ -322,7 +322,7 @@ def build_workbench_notebook() -> Path:
             "---\n\n"
             "### Further Analysis & Documentation\n\n"
             "- **[Documentation Hub](https://github.com/cristianburrini/polybench/blob/master/docs/README.md)** · "
-            "**[Datasets (51 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** · "
+            "**[Datasets (44 shards)](https://github.com/cristianburrini/polybench/blob/master/docs/datasets.md)** · "
             "**[Python API](https://github.com/cristianburrini/polybench/blob/master/docs/api_python.md)** · "
             "**[C++ API](https://github.com/cristianburrini/polybench/blob/master/docs/api_cpp.md)**\n"
             "- **[API & Custom Case Analysis Demo (Colab)](https://colab.research.google.com/github/cristianburrini/polybench/blob/master/notebooks/01_api_and_case_analysis.ipynb)**\n"

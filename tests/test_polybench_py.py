@@ -244,6 +244,77 @@ def test_stale_cache_refreshes_from_url(tmp_path: Path, monkeypatch):
         store.resolve_and_fetch(entry_no_url)
 
 
+def test_private_github_release_asset_auth_and_tag_cache(tmp_path: Path, monkeypatch):
+    """When a private GitHub release download URL returns HTTP 404, DatasetStore transparently
+    resolves assets via the GitHub Releases API using GITHUB_TOKEN and caches the tag metadata."""
+    import io
+    import urllib.error
+
+    s1 = tmp_path / "src" / "a.pbench"
+    s2 = tmp_path / "src" / "b.pbench"
+    _make_quad_shard(s1, "a", lanes=2, steps=1, exact_bits=53)
+    _make_quad_shard(s2, "b", lanes=2, steps=1, exact_bits=53)
+    sha1 = pb.manifest.sha256_file(s1)
+    sha2 = pb.manifest.sha256_file(s2)
+
+    def fake_404(url: str, dst: Path):
+        raise urllib.error.HTTPError(url, 404, "Not Found", hdrs=None, fp=None)
+
+    api_calls: list[tuple[str, str]] = []
+
+    class _FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            self.close()
+
+    class _FakeOpener:
+        def open(self, req, timeout=30):
+            auth = req.get_header("Authorization")
+            assert auth == "Bearer test-secret-token"
+            api_calls.append((req.full_url, req.get_header("Accept") or ""))
+            if "/releases/tags/private-datasets-v1" in req.full_url:
+                payload = json.dumps({
+                    "assets": [
+                        {"name": "a.pbench", "url": "https://api.github.com/repos/org/priv/releases/assets/101"},
+                        {"name": "b.pbench", "url": "https://api.github.com/repos/org/priv/releases/assets/102"},
+                    ]
+                }).encode("utf-8")
+                return _FakeResp(payload)
+            if req.full_url.endswith("/assets/101"):
+                assert req.get_header("Accept") == "application/octet-stream"
+                return _FakeResp(s1.read_bytes())
+            if req.full_url.endswith("/assets/102"):
+                assert req.get_header("Accept") == "application/octet-stream"
+                return _FakeResp(s2.read_bytes())
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+    monkeypatch.setattr(pb.manifest.urllib.request, "urlretrieve", fake_404)
+    monkeypatch.setattr(pb.manifest.urllib.request, "build_opener", lambda *a, **kw: _FakeOpener())
+    monkeypatch.setenv("POLYBENCH_GITHUB_TOKEN", "test-secret-token")
+
+    store = pb.DatasetStore(cache_dir=tmp_path / "cache")
+    e1 = pb.ManifestEntry(id="a", file="a.pbench", sha256=sha1, url="https://github.com/org/priv/releases/download/private-datasets-v1/a.pbench")
+    e2 = pb.ManifestEntry(id="b", file="b.pbench", sha256=sha2, url="https://github.com/org/priv/releases/download/private-datasets-v1/b.pbench")
+    p1 = store.resolve_and_fetch(e1)
+    p2 = store.resolve_and_fetch(e2)
+    assert pb.manifest.sha256_file(p1) == sha1
+    assert pb.manifest.sha256_file(p2) == sha2
+    # Tag metadata API must be queried only once for both shards
+    tag_queries = [u for u, _ in api_calls if "/releases/tags/" in u]
+    assert len(tag_queries) == 1
+    assert len(api_calls) == 3
+
+    # Without any token or gh CLI, private release 404 yields a clear PermissionError
+    monkeypatch.delenv("POLYBENCH_GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.setattr(pb.manifest.shutil, "which", lambda cmd: None)
+    store2 = pb.DatasetStore(cache_dir=tmp_path / "cache2")
+    with pytest.raises(PermissionError, match="POLYBENCH_GITHUB_TOKEN"):
+        store2.resolve_and_fetch(e1)
+
+
 def test_dashboard_red_warn_and_green_cycle(tmp_path: Path):
     """Verify polybench.dashboard detects missing contract classes (RED), accuracy failures (RED),
     same-HW speed regressions (AMBER WARN on ci-regression-only, HARD FAIL on certified-reference),

@@ -36,3 +36,5 @@ jobs:
 
       - name: Verify manifest certifications & catalog doc freshness
         run: |
+          polybench certify --verify-manifest manifests/public_manifest.json
+          polybench catalog docs --manifest manifests/public_manifest.json --intro docs/datasets_intro.md --title "polybench Public Dataset Catalog" --check docs/datasets.md

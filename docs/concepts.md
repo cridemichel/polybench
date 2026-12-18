@@ -20,7 +20,8 @@ Polynomial root-finding benchmarks must simultaneously measure **numerical accur
 - **Solution:** `polybench` ships portable `SplitMix64` procedural generators (bit-identical across GCC, Clang, MSVC, and Python) implementing **domain-targeted edge-case recipes** (`near_biquad_fam123_real`, `near_biquad_cmplx`, `toms_sample_a..f`, `quartic_balanced_real`, `gfx_ray_torus_01` + grazing, `gfx_ray_bezier_d06_01`, `poly_gaussian_dense`, `fp32_tier_a_24b`, `warm_continuation`).
 - **Oracle-free self-verifying checks:** Procedural soak chunks (`oracle_bits = 0`) seamlessly run `BackwardStabilityEvaluator` ($\eta(z_i) \le 10^{-10}$, Vieta reconstruction, conjugate symmetry, `0` NaN/Inf), `ProceduralGraphicsSanityEvaluator` (bounds + hit residual), `WarmStartEvaluator`, custom monotonicity/differential evaluators (`always_d20`, AVX2 vs. scalar, FP32 vs. FP64), and **auto-export any failing polynomial as a 1-lane `.pbench` repro** for offline certification and permanent regression storage.
 
-- Bridges both worlds with 3 high-value 100k–200k `.pbench.gz` certified shards (`soak_example_200k`, `soak_example_100k`, `soak_graphics_100k`) for deep $10^{-5}$-tail forward-error CDFs and exact `false_miss`/`false_hit` verification.
+### C. Private Federated Certification & Soak Shards
+- Consumers can pair `manifests/public_manifest.json` with their own **private manifests** (e.g., private GitHub Releases authenticated via `POLYBENCH_GITHUB_TOKEN` / `GITHUB_TOKEN` / `gh auth token`, or local regression shards) for deep adversarial holdout and large-$N$ soak verification without exposing proprietary edge cases publicly.
 
 ---
 
@@ -69,5 +70,6 @@ Every static oracle shard can be certified once offline at $\ge 256$-bit precisi
 
 ## 6. Anti-Overfitting Sampling, Tiered Fetching & Repro Promotion
 
+- **Tier-aware fetching:** Use `polybench fetch --recommended-for pr_gate --exclude-tag soak --exclude-tag tier_c` on PR CI so commits never download large soak shards; reserve full catalogs and private soak manifests for `master` and Nightly runs.
 - **Deterministic lane-safe sampling:** `SplitMix64(seed ^ fnv1a_64(dataset_id))` samples whole lanes without replacement on `stratified` shards while running `always_full` shards at 100%.
 - **1-case repro promotion:** Every failure prints its canonical `case_id` (`<dataset_id>/<local_id>`) + `coeff_hash` and writes a standalone 1-lane `.pbench` repro under `--repro-dir`, ready to be promoted into permanent regression suites.

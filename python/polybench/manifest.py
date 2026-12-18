@@ -7,10 +7,33 @@ import gzip
 import hashlib
 import json
 import os
+import re
+import shutil
+import subprocess
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+
+_GH_RELEASE_URL_RE = re.compile(
+    r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/(.+)$"
+)
+
+
+class _StripAuthOnCrossHostRedirect(urllib.request.HTTPRedirectHandler):
+    """Strip Authorization/Accept headers when GitHub API redirects asset downloads to S3."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None:
+            old_host = urllib.parse.urlparse(req.full_url).netloc.lower()
+            new_host = urllib.parse.urlparse(newurl).netloc.lower()
+            if old_host != new_host:
+                new_req.remove_header("Authorization")
+                new_req.remove_header("Accept")
+        return new_req
 
 import numpy as np
 
@@ -128,6 +151,9 @@ class DatasetStore:
         default_cache = os.environ.get("POLYBENCH_CACHE_DIR") or str(Path.home() / ".cache" / "polybench")
         self.cache_dir = Path(cache_dir) if cache_dir is not None else Path(default_cache)
         self.entries: List[ManifestEntry] = []
+        self._gh_token_cached: Optional[str] = None
+        self._gh_token_checked: bool = False
+        self._gh_release_assets_cache: Dict[Tuple[str, str, str], Dict[str, str]] = {}
 
     @classmethod
     def from_manifests(
@@ -242,8 +268,8 @@ class DatasetStore:
         if has_url:
             cached.parent.mkdir(parents=True, exist_ok=True)
             tmp = cached.with_suffix(cached.suffix + ".tmp")
-            urllib.request.urlretrieve(entry.url, tmp)
             try:
+                self._download_url(entry.url, tmp)
                 self._verify_sha256(tmp, entry)
             except Exception:
                 tmp.unlink(missing_ok=True)
@@ -251,6 +277,91 @@ class DatasetStore:
             tmp.replace(cached)
             return _maybe_decompress(cached)
         raise FileNotFoundError(f"Shard {entry.file} not found locally or via URL {entry.url!r}")
+
+    def _get_github_token(self) -> Optional[str]:
+        for env_key in ("POLYBENCH_GITHUB_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"):
+            val = os.environ.get(env_key, "").strip()
+            if val:
+                return val
+        if not self._gh_token_checked:
+            self._gh_token_checked = True
+            gh = shutil.which("gh")
+            if gh:
+                try:
+                    proc = subprocess.run(
+                        [gh, "auth", "token"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                        check=False,
+                    )
+                    if proc.returncode == 0 and proc.stdout.strip():
+                        self._gh_token_cached = proc.stdout.strip()
+                except Exception:
+                    pass
+        return self._gh_token_cached
+
+    def _download_github_release_asset(
+        self, owner: str, repo: str, tag: str, asset_name: str, dst: Path
+    ) -> None:
+        token = self._get_github_token()
+        if not token:
+            raise PermissionError(
+                f"Private GitHub release asset https://github.com/{owner}/{repo}/releases/download/{tag}/{asset_name} "
+                "requires authentication. Set POLYBENCH_GITHUB_TOKEN, GITHUB_TOKEN, or GH_TOKEN "
+                "(or sign in via `gh auth login`)."
+            )
+        opener = urllib.request.build_opener(_StripAuthOnCrossHostRedirect())
+        key = (owner, repo, tag)
+        assets_map = self._gh_release_assets_cache.get(key)
+        if assets_map is None:
+            api_url = f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{urllib.parse.quote(tag, safe='')}"
+            req = urllib.request.Request(
+                api_url,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "User-Agent": "polybench",
+                },
+            )
+            with opener.open(req, timeout=30) as resp:
+                rel = json.loads(resp.read().decode("utf-8"))
+            assets_map = {
+                str(a["name"]): str(a["url"])
+                for a in rel.get("assets", [])
+                if "name" in a and "url" in a
+            }
+            self._gh_release_assets_cache[key] = assets_map
+
+        decoded_name = urllib.parse.unquote(asset_name)
+        asset_api_url = assets_map.get(decoded_name) or assets_map.get(asset_name)
+        if not asset_api_url:
+            raise FileNotFoundError(
+                f"Asset {decoded_name!r} not found in GitHub release {owner}/{repo}@{tag}"
+            )
+        dl_req = urllib.request.Request(
+            asset_api_url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/octet-stream",
+                "User-Agent": "polybench",
+            },
+        )
+        with opener.open(dl_req, timeout=120) as resp, open(dst, "wb") as out_f:
+            shutil.copyfileobj(resp, out_f, length=1024 * 1024)
+
+    def _download_url(self, url: str, dst: Path) -> None:
+        try:
+            urllib.request.urlretrieve(url, dst)
+        except urllib.error.HTTPError as exc:
+            m = _GH_RELEASE_URL_RE.match(url)
+            if m and exc.code in (401, 403, 404):
+                self._download_github_release_asset(
+                    m.group(1), m.group(2), m.group(3), m.group(4), dst
+                )
+                return
+            raise
 
     @staticmethod
     def _verify_sha256(path: Path, entry: ManifestEntry) -> None:

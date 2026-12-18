@@ -173,9 +173,10 @@ print(cert.cert_hash, cert.max_vieta_err, cert.max_residual_err)
 ok, issues = pb.verify_manifest_certifications("manifests/public_manifest.json")
 assert ok, issues
 
-# Generate deterministic Markdown / HTML catalog docs
+# Generate deterministic Markdown / HTML catalog docs (supports combining public + private manifests)
 md = pb.generate_catalog_markdown(
-    title="polybench Public & Soak Dataset Catalog",
+    ["manifests/public_manifest.json"],
+    title="polybench Public Dataset Catalog",
 )
 ```
 
@@ -201,8 +202,11 @@ See [`docs/cli_tools.md`](cli_tools.md) for full flag documentation and workflow
 ```bash
 polybench index build --dir shards/ --name my-v1 --compress gzip --certify --output manifest.json
 polybench certify path/to/shard.pbench.gz --verify-bits 256 --workers 8
+polybench certify --verify-manifest manifests/public_manifest.json
 polybench catalog query --manifest manifests/public_manifest.json --tag quartic --exclude-tag soak
 polybench catalog export --manifest manifests/public_manifest.json --output catalog.jsonl
+polybench catalog docs --manifest manifests/public_manifest.json --output docs/datasets.md
+polybench catalog docs --manifest manifests/public_manifest.json --check docs/datasets.md
 polybench inspect path/to/shard.pbench.gz --cases 5
 polybench fetch --manifest manifests/public_manifest.json --recommended-for pr_gate --exclude-tag soak --verify-cert --cache-dir /tmp/pb_cache
 polybench dashboard ingest --report r.json --history h.jsonl --platform linux-x86_64
