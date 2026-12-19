@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "name": "polybench-public-datasets-v8",
+  "name": "polybench-public-datasets-v9",
   "datasets": [
     {
       "id": "dsp_root_music_cmplx_d32",
@@ -2248,6 +2248,76 @@
         "wire_sha256": "1abbfcb6b888c86976f7534d006bed890f501f084c8ff89268714d83e78b6e81",
         "certified_utc": "2026-12-16T00:49:18Z",
         "cert_hash": "afe57ace90a91f25b64e7dc8ff54e1312c6a1c90798d13551ea572741be1c502"
+      }
+    },
+    {
+      "id": "quartic_multiplicity_double_real_curated",
+      "file": "quartic_multiplicity_double_real_curated.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_multiplicity_double_real_curated.pbench",
+      "sha256": "a871625cc332cf24c10a923c2adebb081964c074bd6a6fe147b1b100faa34918",
+      "compression": "none",
+      "summary": "8 quartics with exact binary64 coefficients and real double roots, including (t^2 - t + 13/64)^2; closed-form 320-bit oracle roots.",
+      "math_family": "quartic_double_real_roots",
+      "failure_modes_targeted": [
+        "multiple_roots",
+        "double_real_root_split",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "multiplicity",
+        "tangency"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 2,
+      "condition_number_summary": {
+        "median": 1e+30,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 8,
+        "lanes": 8,
+        "steps": 1,
+        "size_bytes": 3390
+      },
+      "num_polys": 8,
+      "num_lanes": 8,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 8,
+        "roots_verified": 32,
+        "max_vieta_rel_err": 6.162975822039155e-33,
+        "max_bwd_err_hp": 1.7218440606808036e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "a871625cc332cf24c10a923c2adebb081964c074bd6a6fe147b1b100faa34918",
+        "wire_sha256": "a871625cc332cf24c10a923c2adebb081964c074bd6a6fe147b1b100faa34918",
+        "certified_utc": "2026-12-19T21:53:23Z",
+        "cert_hash": "28697796fa8de5f99e49241c5febc9635720d9bce1391bcaf0abcbe5df1a3978"
       }
     },
     {

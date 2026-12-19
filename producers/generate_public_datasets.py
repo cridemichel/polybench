@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Deterministic offline generator for polybench public benchmark shards (47 shards).
+"""Deterministic offline generator for polybench public benchmark shards (48 shards).
 
 Uses bit-exact IEEE-754 binary dyadic / exact rational input into MPSolve 3.2 (libmps)
 at 256-bit (Tier A/B) and 512-bit (Tier C complete Aurentz 1-20) precision.
@@ -1239,6 +1239,148 @@ def gen_v8_domain_showcase_shards(out_dir: Path) -> None:
     )
 
 
+def _write_shard_closed_form(
+    out_dir: Path,
+    *,
+    dataset_id: str,
+    cases: Sequence[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]],
+    meta: Dict[str, Any],
+    bits: int = 320,
+    force: bool = False,
+) -> Path:
+    """Write a real FP64 shard whose polynomials are products of rational
+    linear or quadratic factors with multiplicities.  The coefficients must
+    be exact in binary64; the oracle roots come from the factors in closed
+    form at `bits` bits (mpmath), so no root finder is involved."""
+    import mpmath as mp
+
+    out_path = out_dir / f"{dataset_id}.pbench"
+    if not force and out_path.exists() and out_path.stat().st_size > 128:
+        print(f"Cached    {out_path.name:42s} ({out_path.stat().st_size / 1024:7.1f} KB)")
+        return out_path
+    mp.mp.prec = bits
+    coeffs_list: List[np.ndarray] = []
+    roots_dd: List[np.ndarray] = []
+    radii: List[np.ndarray] = []
+    kappas: List[np.ndarray] = []
+    nreal: List[int] = []
+    for name, factors in cases:
+        c = [Fraction(1)]
+        zs: List[Any] = []
+        for f, mult in factors:
+            for _ in range(mult):
+                nxt = [Fraction(0)] * (len(c) + len(f) - 1)
+                for i, u in enumerate(c):
+                    for j, v in enumerate(f):
+                        nxt[i + j] += u * v
+                c = nxt
+            fm = [mp.mpf(x.numerator) / x.denominator for x in f]
+            if len(f) == 1:
+                fr: List[Any] = []
+            elif len(f) == 2:
+                fr = [-fm[0] / fm[1]]
+            elif len(f) == 3:
+                disc = fm[1] * fm[1] - 4 * fm[2] * fm[0]
+                sq = mp.sqrt(disc) if disc >= 0 else mp.mpc(0, mp.sqrt(-disc))
+                fr = [(-fm[1] - sq) / (2 * fm[2]), (-fm[1] + sq) / (2 * fm[2])]
+            else:
+                raise ValueError(f"{name}: factors of degree > 2 are not supported")
+            zs.extend(fr * mult)
+        cf = np.array([float(x) for x in c], dtype=np.float64)
+        if any(Fraction(float(x)) != x for x in c):
+            raise ValueError(f"{name}: coefficients are not exact in binary64")
+        dd = np.zeros((len(zs), 4), dtype=np.float64)
+        for i, z in enumerate(zs):
+            z = mp.mpc(z)
+            rh = float(z.real)
+            ih = float(z.imag)
+            dd[i] = [rh, float(z.real - rh), ih, float(z.imag - ih)]
+        az = [abs(complex(dd[i, 0], dd[i, 2])) for i in range(len(zs))]
+        # DD106 storage error of each root, relative to max(1, |z|)
+        radii.append(np.array([2.0 ** -104 * max(1.0, a) for a in az]))
+        # Gautschi-style condition number, as in mpsolve_fast_producer.cpp
+        kap = []
+        for i in range(len(zs)):
+            z = complex(dd[i, 0], dd[i, 2])
+            deg = len(cf) - 1
+            s_ = abs(cf[deg])
+            for k in range(deg - 1, -1, -1):
+                s_ = s_ * abs(z) + abs(cf[k])
+            dp = complex(deg * cf[deg])
+            for k in range(deg - 1, 0, -1):
+                dp = dp * z + k * cf[k]
+            den = max(1.0, abs(z)) * abs(dp)
+            kap.append(1e30 if den <= 0 else min(1e30, s_ / den))
+        kappas.append(np.array(kap))
+        coeffs_list.append(cf)
+        roots_dd.append(dd)
+        nreal.append(sum(1 for i in range(len(zs)) if dd[i, 2] == 0.0 and dd[i, 3] == 0.0))
+    meta_full = dict(meta)
+    meta_full.setdefault("producer", f"closed-form-mpmath-{bits}bit")
+    meta_full.setdefault("created_utc", CREATED_UTC)
+    meta_full.setdefault("license", "MIT")
+    meta_full["oracle_bits"] = bits
+    meta_full["coeff_exact_bits"] = 53
+    pb.write_pbench_file(
+        out_path,
+        dataset_id=dataset_id,
+        meta=meta_full,
+        coeffs_list=coeffs_list,
+        roots_dd_list=roots_dd,
+        coeff_encoding=pb.NumericType.FP64,
+        root_encoding=pb.NumericType.DD106,
+        is_complex_coeffs=False,
+        coeff_exact_bits=53,
+        oracle_bits=bits,
+        case_names=[nm for nm, _ in cases],
+        exact_nreal=nreal,
+        oracle_radii=radii,
+        oracle_kappa=kappas,
+    )
+    print(f"Generated {out_path.name:42s} (n={len(coeffs_list):5d}, {out_path.stat().st_size / 1024:7.1f} KB)")
+    return out_path
+
+
+def gen_v9_quartic_double_real_curated(out_dir: Path) -> None:
+    """Quartics with exact binary64 coefficients and real double roots (datasets-v9)."""
+    F = Fraction
+    # factors as ascending coefficients, with multiplicity
+    cases = [
+        # (t^2 - t + 13/64)^2: roots 1/2 -+ sqrt(3)/8, both double
+        ("double_real_pair_t2_t_13_64", [((F(13, 64), F(-1), F(1)), 2)]),
+        # the same quartic times 3: the solver's monic form is exact again
+        ("double_real_pair_t2_t_13_64_times_3", [((F(3),), 1), ((F(13, 64), F(-1), F(1)), 2)]),
+        # roots scaled by 1024: (t^2 - 1024 t + 212992)^2
+        ("double_real_pair_scaled_2p10", [((F(212992), F(-1024), F(1)), 2)]),
+        # (3t - 1)^2 (t - 1)^2: integer coefficients, monic form inexact
+        ("double_real_third_and_one", [((F(-1), F(3)), 2), ((F(-1), F(1)), 2)]),
+        # (2t^2 - 2t - 1)^2: irrational double roots (1 -+ sqrt(3))/2
+        ("double_real_pair_irrational", [((F(-1), F(-2), F(2)), 2)]),
+        # (t - 1/2)^2 (t - 1/2 - 2^-10)^2: two double roots 2^-10 apart
+        ("double_real_pair_close_2m10", [((F(-1, 2), F(1)), 2), ((F(-513, 1024), F(1)), 2)]),
+        # (5t - 2)^2 (t + 1)(t - 3): double root next to two simple roots
+        ("double_real_plus_two_simple", [((F(-2), F(5)), 2), ((F(1), F(1)), 1), ((F(-3), F(1)), 1)]),
+        # (t - 3/4)^2 (t^2 + t/4 + 1): double root next to a complex pair
+        ("double_real_plus_complex_pair", [((F(-3, 4), F(1)), 2), ((F(1), F(1, 4), F(1)), 1)]),
+    ]
+    _write_shard_closed_form(
+        out_dir,
+        dataset_id="quartic_multiplicity_double_real_curated",
+        cases=cases,
+        meta={
+            "summary": "8 quartics with exact binary64 coefficients and real double roots, including (t^2 - t + 13/64)^2; closed-form 320-bit oracle roots.",
+            "math_family": "quartic_double_real_roots",
+            "failure_modes_targeted": ["multiple_roots", "double_real_root_split", "real_root_count"],
+            "domain_tags": ["multiplicity", "tangency"],
+            "tags": ["quartic", "real", "curated", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1259,7 +1401,8 @@ def main() -> int:
     gen_v4_soak_shards(out)
     gen_v5_graphics_shards(out)
     gen_v8_domain_showcase_shards(out)
-    print(f"\nAll 47 public benchmark shards generated successfully in {out}")
+    gen_v9_quartic_double_real_curated(out)
+    print(f"\nAll 48 public benchmark shards generated successfully in {out}")
     return 0
 
 
