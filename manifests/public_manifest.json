@@ -3,6 +3,73 @@
   "name": "polybench-public-datasets-v8",
   "datasets": [
     {
+      "id": "dsp_root_music_cmplx_d32",
+      "file": "dsp_root_music_cmplx_d32.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v8/dsp_root_music_cmplx_d32.pbench",
+      "sha256": "352b64239071d05c726016cf5621532b7aa428b7a9024fea55595777cf733734",
+      "compression": "none",
+      "summary": "256 complex degree-32 Root-MUSIC array-processing polynomials (8 unit-circle signal roots + 24 interior noise roots).",
+      "math_family": "root_music_cmplx",
+      "failure_modes_targeted": [
+        "unit_circle_accuracy",
+        "complex_d32_throughput"
+      ],
+      "domain_tags": [
+        "dsp",
+        "array_processing",
+        "unit_circle"
+      ],
+      "tags": [
+        "general_poly",
+        "complex",
+        "dsp",
+        "pareto"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        32,
+        32
+      ],
+      "coeff_domain": "complex",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 256,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 13.051684230263817,
+        "p95": 18767.46833562828,
+        "max": 56211151.75907946
+      },
+      "recommended_for": [
+        "pareto_bench"
+      ],
+      "cost_hint": {
+        "count": 256,
+        "lanes": 256,
+        "steps": 1,
+        "size_bytes": 539525
+      },
+      "num_polys": 256,
+      "num_lanes": 256,
+      "sampling_policy": "stratified",
+      "default_sample_count": 256,
+      "default_gates": {},
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 256,
+        "roots_verified": 8192,
+        "max_vieta_rel_err": 2.5072566070716148e-31,
+        "max_bwd_err_hp": 7.969339711979054e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "352b64239071d05c726016cf5621532b7aa428b7a9024fea55595777cf733734",
+        "wire_sha256": "352b64239071d05c726016cf5621532b7aa428b7a9024fea55595777cf733734",
+        "certified_utc": "2026-12-19T00:46:17Z",
+        "cert_hash": "9891c76d49093c57693de625a9c13210acf6f2693885f5cacb0a060fe585b7cc"
+      }
+    },
+    {
       "id": "fp32_tier_a_cmplx_d04",
       "file": "fp32_tier_a_cmplx_d04.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v6/fp32_tier_a_cmplx_d04.pbench",
@@ -2670,6 +2737,140 @@
         "wire_sha256": "76091d2ec3fba34ebdb219adb7b61da0817ae1c66e89cb01648189607a5813fb",
         "certified_utc": "2026-12-16T00:49:23Z",
         "cert_hash": "e90116430666ec0207db3d72368a1d38dbb84b07b00c65d796f3c26587d02695"
+      }
+    },
+    {
+      "id": "robotics_ik_d16",
+      "file": "robotics_ik_d16.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v8/robotics_ik_d16.pbench",
+      "sha256": "5c7e76ee6d3b2da626841db0b42777f91b8f4c0f938faad59019a25dc096a0e5",
+      "compression": "none",
+      "summary": "512 degree-16 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads.",
+      "math_family": "robotics_ik_d16",
+      "failure_modes_targeted": [
+        "real_only_throughput",
+        "robotics_slam_ik"
+      ],
+      "domain_tags": [
+        "robotics",
+        "slam",
+        "inverse_kinematics"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "robotics",
+        "pareto"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        16,
+        16
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 256,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 37.35083358716051,
+        "p95": 339782.00104752585,
+        "max": 1100103156864.4563
+      },
+      "recommended_for": [
+        "pareto_bench"
+      ],
+      "cost_hint": {
+        "count": 512,
+        "lanes": 512,
+        "steps": 1,
+        "size_bytes": 484202
+      },
+      "num_polys": 512,
+      "num_lanes": 512,
+      "sampling_policy": "stratified",
+      "default_sample_count": 256,
+      "default_gates": {},
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 512,
+        "roots_verified": 8192,
+        "max_vieta_rel_err": 1.6244720271287156e-31,
+        "max_bwd_err_hp": 6.07967101163494e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "5c7e76ee6d3b2da626841db0b42777f91b8f4c0f938faad59019a25dc096a0e5",
+        "wire_sha256": "5c7e76ee6d3b2da626841db0b42777f91b8f4c0f938faad59019a25dc096a0e5",
+        "certified_utc": "2026-12-19T00:46:20Z",
+        "cert_hash": "41f94f312c39ad497c12f0d66c8dfd6a990939deb09316aa3eeb001da0efb814"
+      }
+    },
+    {
+      "id": "robotics_slam_d10",
+      "file": "robotics_slam_d10.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v8/robotics_slam_d10.pbench",
+      "sha256": "d187a24cfc510ceb036b1428d1b14510b9d896948f66ea4891a2e5214cdee04b",
+      "compression": "none",
+      "summary": "512 degree-10 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads.",
+      "math_family": "robotics_slam_d10",
+      "failure_modes_targeted": [
+        "real_only_throughput",
+        "robotics_slam_ik"
+      ],
+      "domain_tags": [
+        "robotics",
+        "slam",
+        "inverse_kinematics"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "robotics",
+        "pareto"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        10,
+        10
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 256,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 9.271529605371128,
+        "p95": 8079.38534718893,
+        "max": 25705420.21361963
+      },
+      "recommended_for": [
+        "pareto_bench"
+      ],
+      "cost_hint": {
+        "count": 512,
+        "lanes": 512,
+        "steps": 1,
+        "size_bytes": 312174
+      },
+      "num_polys": 512,
+      "num_lanes": 512,
+      "sampling_policy": "stratified",
+      "default_sample_count": 256,
+      "default_gates": {},
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 512,
+        "roots_verified": 5120,
+        "max_vieta_rel_err": 1.1671550305882267e-31,
+        "max_bwd_err_hp": 3.954040835063074e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "d187a24cfc510ceb036b1428d1b14510b9d896948f66ea4891a2e5214cdee04b",
+        "wire_sha256": "d187a24cfc510ceb036b1428d1b14510b9d896948f66ea4891a2e5214cdee04b",
+        "certified_utc": "2026-12-19T00:46:22Z",
+        "cert_hash": "bcd6d232eab3a0277132f8c0781f6202e5ed914d99c1cf145b822ab7903f1869"
       }
     },
     {

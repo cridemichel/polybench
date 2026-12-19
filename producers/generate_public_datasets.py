@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Deterministic offline generator for polybench public benchmark shards (44 shards).
+"""Deterministic offline generator for polybench public benchmark shards (47 shards).
 
 Uses bit-exact IEEE-754 binary dyadic / exact rational input into MPSolve 3.2 (libmps)
 at 256-bit (Tier A/B) and 512-bit (Tier C complete Aurentz 1-20) precision.
@@ -1174,6 +1174,70 @@ def gen_v5_graphics_shards(out_dir: Path) -> None:
     )
 
 
+def gen_v8_domain_showcase_shards(out_dir: Path) -> None:
+    """Domain showcase shards (datasets-v8): robotics 5-pt SLAM / 6R IK & DSP Root-MUSIC."""
+    # 1. Robotics 5-pt SLAM (D=10) & 6R IK (D=16) real-root-rich workloads
+    for deg, name, seed in ((10, "robotics_slam_d10", 2026121910), (16, "robotics_ik_d16", 2026121911)):
+        rng = np.random.default_rng(seed)
+        polys: List[np.ndarray] = []
+        for i in range(512):
+            n_real = 4 if deg == 10 else 6
+            if i % 3 == 0:
+                n_real = deg - 2
+            rs: List[complex] = [complex(float(x), 0.0) for x in rng.uniform(-10.0, 10.0, size=n_real)]
+            for _ in range((deg - n_real) // 2):
+                re = float(rng.uniform(-6.0, 6.0))
+                im = float(rng.uniform(0.3, 4.0))
+                rs.extend([complex(re, im), complex(re, -im)])
+            polys.append(_poly_from_roots_f64(rs, real_coeffs=True))
+        _write_shard_via_libmps(
+            out_dir,
+            dataset_id=name,
+            coeffs_list=polys,
+            kind="R64",
+            bits=256,
+            meta={
+                "summary": f"512 degree-{deg} real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads.",
+                "math_family": name,
+                "failure_modes_targeted": ["real_only_throughput", "robotics_slam_ik"],
+                "domain_tags": ["robotics", "slam", "inverse_kinematics"],
+                "tags": ["general_poly", "real", "robotics", "pareto"],
+                "multiplicity_max": 1,
+                "recommended_for": ["pareto_bench"],
+                "sampling_policy": "stratified",
+                "default_sample_count": 256,
+            },
+        )
+
+    # 2. DSP Root-MUSIC complex D=32 (8 unit-circle signal roots + 24 interior noise roots)
+    rng = np.random.default_rng(2026121912)
+    polys_dsp: List[np.ndarray] = []
+    for _ in range(256):
+        n_sig = 8
+        angs = np.linspace(0.0, 2.0 * math.pi, n_sig, endpoint=False) + rng.uniform(-0.15, 0.15, size=n_sig)
+        roots = [np.exp(1j * float(a)) for a in angs]
+        for _ in range(32 - n_sig):
+            roots.append(float(rng.uniform(0.3, 0.85)) * np.exp(1j * float(rng.uniform(0.0, 2.0 * math.pi))))
+        polys_dsp.append(_poly_from_roots_f64(roots, real_coeffs=False))
+    _write_shard_via_libmps(
+        out_dir,
+        dataset_id="dsp_root_music_cmplx_d32",
+        coeffs_list=polys_dsp,
+        kind="C64",
+        bits=256,
+        meta={
+            "summary": "256 complex degree-32 Root-MUSIC array-processing polynomials (8 unit-circle signal roots + 24 interior noise roots).",
+            "math_family": "root_music_cmplx",
+            "failure_modes_targeted": ["unit_circle_accuracy", "complex_d32_throughput"],
+            "domain_tags": ["dsp", "array_processing", "unit_circle"],
+            "tags": ["general_poly", "complex", "dsp", "pareto"],
+            "multiplicity_max": 1,
+            "recommended_for": ["pareto_bench"],
+            "sampling_policy": "stratified",
+            "default_sample_count": 256,
+        },
+    )
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -1194,7 +1258,8 @@ def main() -> int:
     gen_v3_gap_and_industry_shards(out)
     gen_v4_soak_shards(out)
     gen_v5_graphics_shards(out)
-    print(f"\nAll 44 public benchmark shards generated successfully in {out}")
+    gen_v8_domain_showcase_shards(out)
+    print(f"\nAll 47 public benchmark shards generated successfully in {out}")
     return 0
 
 
