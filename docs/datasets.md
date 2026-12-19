@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **48** (20 gzip-compressed `.pbench.gz`, 28 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **110,665**
-- **Total Footprint:** **31.79 MB** on-wire / **45.29 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **48 / 48** shards certified (`cert_hash` verified)
+- **Total Shards:** **49** (20 gzip-compressed `.pbench.gz`, 29 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **110,672**
+- **Total Footprint:** **31.79 MB** on-wire / **45.30 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **49 / 49** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -19,6 +19,7 @@
 | :--- | ---: | ---: | :---: | :---: | :---: | :---: | :--- |
 | **1. ACM TOMS Table 1–26 (Strict Table 2)** | 1 | 28 | 4 | real | 12.2 KB | 1/1 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **2. Quartic Samples A–F (Real)** | 7 | 28,384 | 4 | real | 4.92 MB / 8.35 MB | 7/7 | `pareto_bench`, `pr_gate`, `soak` |
+| **3. Near-Biquadratic Stress (Real & Complex + d20)** | 1 | 7 | 4 | real | 3.1 KB | 1/1 | `pr_gate`, `targeted_debug` |
 | **5. Complex Quartics C1–C3** | 2 | 10,192 | 4 | complex | 2.56 MB / 3.03 MB | 2/2 | `pareto_bench`, `pr_gate`, `soak` |
 | **6. Low-Degree Real (D = 1..3)** | 3 | 1,536 | 1–3 | real | 242.3 KB | 3/3 | `pareto_bench`, `pr_gate` |
 | **7. Medium-Degree Real (D = 5..16)** | 6 | 14,336 | 5–16 | real | 6.21 MB / 8.78 MB | 6/6 | `pareto_bench`, `pr_gate`, `soak` |
@@ -51,6 +52,12 @@
 | `quartic_sample_d` | 2,000 | 4 | real | 53b/256b | 27.77 / 7.0e+08 | `stratified` | 401.5 KB / 782.1 KB | CERTIFIED (`c7001840e7`, vieta `8.4e-32`) | 2000 real quartics from ACM TOMS Sample D: 2 complex conjugate pairs. |
 | `quartic_sample_e` | 2,000 | 4 | real | 53b/256b | 1.37 / 79.76 | `stratified` | 335.7 KB / 532.1 KB | CERTIFIED (`3f9d9cc083`, vieta `6.9e-32`) | 2000 real quartics from ACM TOMS Sample E: Random coefficients in [-1e4, 1e4]. |
 | `quartic_sample_f` | 2,000 | 4 | real | 53b/256b | 1.26 / 163.60 | `stratified` | 322.8 KB / 532.1 KB | CERTIFIED (`0609f5027f`, vieta `6.9e-32`) | 2000 real quartics from ACM TOMS Sample F: Remark 2022 Sample F: random monic coeffs in [-10, 10] with d=1. |
+
+### 3. Near-Biquadratic Stress (Real & Complex + d20) (1 shard)
+
+| Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
+| :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| `quartic_near_biquad_reported_cases` | 7 | 4 | real | 53b/320b | 0.50 / 0.50 | `always_full` | 3.1 KB | CERTIFIED (`9e911cf414`, vieta `7.3e-33`) | 6 near-biquadratic quartics x^4 + b x^2 + d (d < 0, \|b\| <= 1e-12, some with tiny odd coefficients) on which a published solver returned four roots near zero, plus the control x^4 - 1; 320-bit mpmath oracle roots. |
 
 ### 5. Complex Quartics C1–C3 (2 shards)
 

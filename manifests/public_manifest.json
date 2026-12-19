@@ -2321,6 +2321,77 @@
       }
     },
     {
+      "id": "quartic_near_biquad_reported_cases",
+      "file": "quartic_near_biquad_reported_cases.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_near_biquad_reported_cases.pbench",
+      "sha256": "33e6306f9dd743f3f6f0b84b317f18f4a1c7f896c35dc14319e06d6918e8deb6",
+      "compression": "none",
+      "summary": "6 near-biquadratic quartics x^4 + b x^2 + d (d < 0, |b| <= 1e-12, some with tiny odd coefficients) on which a published solver returned four roots near zero, plus the control x^4 - 1; 320-bit mpmath oracle roots.",
+      "math_family": "quartic_near_biquadratic",
+      "failure_modes_targeted": [
+        "d2_near_zero_scale_collapse",
+        "biquadratic_gate_blind_spot",
+        "always_d20_inversion"
+      ],
+      "domain_tags": [
+        "toms1010_remark2024",
+        "geometry"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "near_biquadratic"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 0.5000000000000001,
+        "p95": 0.5000000000000946,
+        "max": 0.5000000000000946
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 7,
+        "lanes": 7,
+        "steps": 1,
+        "size_bytes": 3163
+      },
+      "num_polys": 7,
+      "num_lanes": 7,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-12
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 7,
+        "roots_verified": 28,
+        "max_vieta_rel_err": 7.273589945359763e-33,
+        "max_bwd_err_hp": 9.161141969975664e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "33e6306f9dd743f3f6f0b84b317f18f4a1c7f896c35dc14319e06d6918e8deb6",
+        "wire_sha256": "33e6306f9dd743f3f6f0b84b317f18f4a1c7f896c35dc14319e06d6918e8deb6",
+        "certified_utc": "2026-12-19T23:06:11Z",
+        "cert_hash": "9e911cf414e2e94d9e0c945464425e544605518a8be854deedf97a37480f2c1c"
+      }
+    },
+    {
       "id": "quartic_sample_a",
       "file": "quartic_sample_a.pbench.gz",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v6/quartic_sample_a.pbench.gz",

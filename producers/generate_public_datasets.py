@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Deterministic offline generator for polybench public benchmark shards (48 shards).
+"""Deterministic offline generator for polybench public benchmark shards (49 shards).
 
 Uses bit-exact IEEE-754 binary dyadic / exact rational input into MPSolve 3.2 (libmps)
 at 256-bit (Tier A/B) and 512-bit (Tier C complete Aurentz 1-20) precision.
@@ -1260,10 +1260,7 @@ def _write_shard_closed_form(
         return out_path
     mp.mp.prec = bits
     coeffs_list: List[np.ndarray] = []
-    roots_dd: List[np.ndarray] = []
-    radii: List[np.ndarray] = []
-    kappas: List[np.ndarray] = []
-    nreal: List[int] = []
+    roots_list: List[List[Any]] = []
     for name, factors in cases:
         c = [Fraction(1)]
         zs: List[Any] = []
@@ -1286,9 +1283,33 @@ def _write_shard_closed_form(
             else:
                 raise ValueError(f"{name}: factors of degree > 2 are not supported")
             zs.extend(fr * mult)
-        cf = np.array([float(x) for x in c], dtype=np.float64)
         if any(Fraction(float(x)) != x for x in c):
             raise ValueError(f"{name}: coefficients are not exact in binary64")
+        coeffs_list.append(np.array([float(x) for x in c], dtype=np.float64))
+        roots_list.append(zs)
+    return _write_mp_root_shard(out_path, dataset_id, [nm for nm, _ in cases], coeffs_list, roots_list,
+                                meta, bits, f"closed-form-mpmath-{bits}bit")
+
+
+def _write_mp_root_shard(
+    out_path: Path,
+    dataset_id: str,
+    case_names: Sequence[str],
+    coeffs_list: Sequence[np.ndarray],
+    roots_list: Sequence[Sequence[Any]],
+    meta: Dict[str, Any],
+    bits: int,
+    producer: str,
+) -> Path:
+    """Shared tail of the mpmath-oracle writers: DD106 roots, radii, Gautschi
+    condition numbers and exact real-root counts, then write the shard."""
+    import mpmath as mp
+
+    roots_dd: List[np.ndarray] = []
+    radii: List[np.ndarray] = []
+    kappas: List[np.ndarray] = []
+    nreal: List[int] = []
+    for cf, zs in zip(coeffs_list, roots_list):
         dd = np.zeros((len(zs), 4), dtype=np.float64)
         for i, z in enumerate(zs):
             z = mp.mpc(z)
@@ -1312,11 +1333,10 @@ def _write_shard_closed_form(
             den = max(1.0, abs(z)) * abs(dp)
             kap.append(1e30 if den <= 0 else min(1e30, s_ / den))
         kappas.append(np.array(kap))
-        coeffs_list.append(cf)
         roots_dd.append(dd)
         nreal.append(sum(1 for i in range(len(zs)) if dd[i, 2] == 0.0 and dd[i, 3] == 0.0))
     meta_full = dict(meta)
-    meta_full.setdefault("producer", f"closed-form-mpmath-{bits}bit")
+    meta_full.setdefault("producer", producer)
     meta_full.setdefault("created_utc", CREATED_UTC)
     meta_full.setdefault("license", "MIT")
     meta_full["oracle_bits"] = bits
@@ -1332,13 +1352,64 @@ def _write_shard_closed_form(
         is_complex_coeffs=False,
         coeff_exact_bits=53,
         oracle_bits=bits,
-        case_names=[nm for nm, _ in cases],
+        case_names=list(case_names),
         exact_nreal=nreal,
         oracle_radii=radii,
         oracle_kappa=kappas,
     )
     print(f"Generated {out_path.name:42s} (n={len(coeffs_list):5d}, {out_path.stat().st_size / 1024:7.1f} KB)")
     return out_path
+
+
+def _write_shard_mp_polyroots(
+    out_dir: Path,
+    *,
+    dataset_id: str,
+    cases: Sequence[Tuple[str, Sequence[float]]],
+    meta: Dict[str, Any],
+    bits: int = 320,
+    force: bool = False,
+) -> Path:
+    """Write a real FP64 shard of polynomials with simple roots, given by
+    their ascending binary64 coefficients.  The oracle roots come from
+    mpmath.polyroots on the exact coefficients at `bits` bits; real roots are
+    those whose imaginary part is below the working precision, and every
+    root must leave a relative residual below 2^-(bits - 16)."""
+    import mpmath as mp
+
+    out_path = out_dir / f"{dataset_id}.pbench"
+    if not force and out_path.exists() and out_path.stat().st_size > 128:
+        print(f"Cached    {out_path.name:42s} ({out_path.stat().st_size / 1024:7.1f} KB)")
+        return out_path
+    mp.mp.prec = bits
+    coeffs_list: List[np.ndarray] = []
+    roots_list: List[List[Any]] = []
+    for name, c in cases:
+        cf = np.array([float(x) for x in c], dtype=np.float64)
+        cm = [mp.mpf(Fraction(float(x)).numerator) / Fraction(float(x)).denominator for x in cf]
+        zs = mp.polyroots(list(reversed(cm)), maxsteps=400, extraprec=bits)
+        tol = mp.mpf(2) ** -(bits - 16)
+        clean: List[Any] = []
+        for z in zs:
+            z = mp.mpc(z)
+            if abs(z.imag) <= mp.mpf(2) ** -(bits - 8) * max(1, abs(z)):
+                z = mp.mpc(z.real, 0)
+            pz = mp.mpc(0)
+            sz = mp.mpf(0)
+            for k in range(len(cm) - 1, -1, -1):
+                pz = pz * z + cm[k]
+                sz = sz * abs(z) + abs(cm[k])
+            if abs(pz) > tol * sz:
+                raise ValueError(f"{name}: residual {mp.nstr(abs(pz) / sz, 5)} above 2^-{bits - 16}")
+            clean.append(z)
+        n_cplx = sum(1 for z in clean if z.imag != 0)
+        if n_cplx % 2:
+            raise ValueError(f"{name}: odd number of non-real roots")
+        clean.sort(key=lambda z: (z.imag != 0, float(z.real), float(z.imag)))
+        coeffs_list.append(cf)
+        roots_list.append(clean)
+    return _write_mp_root_shard(out_path, dataset_id, [nm for nm, _ in cases], coeffs_list, roots_list,
+                                meta, bits, f"mpmath-polyroots-{bits}bit")
 
 
 def gen_v9_quartic_double_real_curated(out_dir: Path) -> None:
@@ -1381,6 +1452,37 @@ def gen_v9_quartic_double_real_curated(out_dir: Path) -> None:
     )
 
 
+def gen_v9_quartic_near_biquad_reported(out_dir: Path) -> None:
+    """Near-biquadratic quartics reported against a published solver (datasets-v9)."""
+    # ascending coefficients c0 + c1 x + c2 x^2 + c3 x^3 + x^4
+    cases = [
+        ("reported_x4_minus_2", [-2.0, 0.0, 0.0, 0.0, 1.0]),
+        ("reported_b_1e-12_d_minus_7", [-7.0, 0.0, 1e-12, 0.0, 1.0]),
+        ("reported_b_1e-20_d_minus_7", [-7.0, 0.0, 1e-20, 0.0, 1.0]),
+        ("reported_b_tiny_negative", [-0.065139928095658176, 0.0, -1.4428631441851541e-16, 0.0, 1.0]),
+        # tiny nonzero odd coefficients, as biquadratics come out of ellipse geometry
+        ("reported_odd_tiny_1", [-16.302550333525453, 1.654283853266962e-15, -1.2751434898642051e-19, 7.2266724313624045e-17, 1.0]),
+        ("reported_odd_tiny_2", [-2.5767847229531573, -6.1324695815865916e-14, -3.5165921610565117e-17, -1.4555619810699415e-15, 1.0]),
+        ("control_x4_minus_1", [-1.0, 0.0, 0.0, 0.0, 1.0]),
+    ]
+    _write_shard_mp_polyroots(
+        out_dir,
+        dataset_id="quartic_near_biquad_reported_cases",
+        cases=cases,
+        meta={
+            "summary": "6 near-biquadratic quartics x^4 + b x^2 + d (d < 0, |b| <= 1e-12, some with tiny odd coefficients) on which a published solver returned four roots near zero, plus the control x^4 - 1; 320-bit mpmath oracle roots.",
+            "math_family": "quartic_near_biquadratic",
+            "failure_modes_targeted": ["d2_near_zero_scale_collapse", "biquadratic_gate_blind_spot", "always_d20_inversion"],
+            "domain_tags": ["toms1010_remark2024", "geometry"],
+            "tags": ["quartic", "real", "curated", "regression", "near_biquadratic"],
+            "multiplicity_max": 1,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1402,7 +1504,8 @@ def main() -> int:
     gen_v5_graphics_shards(out)
     gen_v8_domain_showcase_shards(out)
     gen_v9_quartic_double_real_curated(out)
-    print(f"\nAll 48 public benchmark shards generated successfully in {out}")
+    gen_v9_quartic_near_biquad_reported(out)
+    print(f"\nAll 49 public benchmark shards generated successfully in {out}")
     return 0
 
 
