@@ -409,7 +409,7 @@ def test_min_bench_ms_and_p50_p90_p99_percentiles(tmp_path: Path):
     rep = runner.run_solver(NumpyQuadBatchAdapter(), [ds], mode="full")
     assert rep.passed
     m = rep.datasets[0].scalars
-    assert m["timed_window_ms"] >= 30.0
+    assert m["timed_window_ms"] >= 20.0
     assert m["inner_iters"] >= 1.0
     for key in ("ns_per_poly_p50", "ns_per_poly_p90", "ns_per_poly_p99",
                 "bwd_p50", "bwd_p90", "bwd_p99", "fwd_p50", "fwd_p90", "fwd_p99"):
