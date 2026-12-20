@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **55** (20 gzip-compressed `.pbench.gz`, 35 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **110,860**
-- **Total Footprint:** **31.86 MB** on-wire / **45.36 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **55 / 55** shards certified (`cert_hash` verified)
+- **Total Shards:** **62** (20 gzip-compressed `.pbench.gz`, 42 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **111,158**
+- **Total Footprint:** **31.95 MB** on-wire / **45.45 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **62 / 62** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -30,8 +30,8 @@
 | **12. Ill-Conditioned, Clusters & Multiplicity** | 3 | 46 | 4–16 | real | 20.3 KB | 3/3 | `pr_gate`, `targeted_debug` |
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
-| **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 5 | 40,960 | 4–12 | real | 9.35 MB / 14.35 MB | 5/5 | `graphics_bench`, `pareto_bench`, `soak` |
-| **Other** | 8 | 1,439 | — | — | — | — | — |
+| **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 11 | 40,975 | 2–12 | real | 9.36 MB / 14.36 MB | 11/11 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
+| **Other** | 9 | 1,722 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -142,17 +142,23 @@
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | `poly_aurentz_mp` | 22 | 5–252 | real | rat/512b | 2.9e+09 / 1.0e+30 | `always_full` | 222.7 KB | CERTIFIED (`6e0ffca3eb`, vieta `1.9e-76`) | Complete Tier-C exact rational high-precision suite: ALL 20 Aurentz et al. (2015) cases (W10-W20, uniform-20, recip W10-W20, powers of 2/10^-1, unit-20, Case 12 double roots, Vanni Noferini d12/d35, concentric d60, 19-fold+1e-15, deg-252 Case 20) + W30, Mignotte-14, shifted triple cluster solved at 512-bit MPSolve precision. |
 
-### 15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD) (5 shards)
+### 15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD) (11 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| `gfx_audit_v3_interval_d02` | 2 | 2 | real | 53b/320b | 5.0e+29 / 1.0e+30 | `always_full` | 1.4 KB | CERTIFIED (`ebe5ffe021`, vieta `6.2e-33`) | 2 degree-2 polynomials from the third round of an external audit, for [0, 1] interval solvers: near real pair at half, double root third; 320-bit closed-form oracle roots. |
+| `gfx_audit_v3_interval_d03` | 5 | 3 | real | 53b/320b | 10.50 / 1.0e+30 | `always_full` | 2.3 KB | CERTIFIED (`229719b102`, vieta `3.1e-33`) | 5 degree-3 polynomials from the third round of an external audit, for [0, 1] interval solvers: left end root x 2x1 x1, both end roots x 4x3 x1, left end root x 2x1 3x2, right end root x1 2x1 3x2, triple root half; 320-bit closed-form oracle roots. |
+| `gfx_audit_v3_interval_d04` | 3 | 4 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 2.0 KB | CERTIFIED (`b5991dbdf5`, vieta `9.2e-33`) | 3 degree-4 polynomials from the third round of an external audit, for [0, 1] interval solvers: double roots 0 and third, triple root two thirds, double root third fp32 exact; 320-bit closed-form oracle roots. |
+| `gfx_audit_v3_interval_d05` | 1 | 5 | real | 53b/320b | 1.81 / 2.23 | `always_full` | 1.3 KB | CERTIFIED (`27ed12fc11`, vieta `0.0e+00`) | 1 degree-5 polynomials from the third round of an external audit, for [0, 1] interval solvers: five simple roots; 320-bit closed-form oracle roots. |
+| `gfx_audit_v3_interval_d06` | 2 | 6 | real | 53b/320b | 5.0e+29 / 1.0e+30 | `always_full` | 1.8 KB | CERTIFIED (`e85d805f48`, vieta `0.0e+00`) | 2 degree-6 polynomials from the third round of an external audit, for [0, 1] interval solvers: two ulp pair at half, sixfold root at 1; 320-bit closed-form oracle roots. |
+| `gfx_audit_v3_interval_d08` | 2 | 8 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 2.1 KB | CERTIFIED (`8fb581f50e`, vieta `0.0e+00`) | 2 degree-8 polynomials from the third round of an external audit, for [0, 1] interval solvers: eightfold root at half, sixfold root at 1 x2p1; 320-bit closed-form oracle roots. |
 | `gfx_ccd_swept_d12_4k` | 4,096 | 12 | real | 53b/256b | 13.98 / 2.9e+07 | `stratified` | 1.87 MB / 2.81 MB | CERTIFIED (`b72f437e8a`, vieta `1.5e-31`) | 4,096 degree-12 continuous-collision-detection (CCD) swept intersection polynomials on [0, 1] (25% hit / 75% miss). |
 | `gfx_ray_bezier_d06_8k` | 8,192 | 6 | real | 53b/256b | 4.23 / 1.7e+04 | `stratified` | 1.95 MB / 3.00 MB | CERTIFIED (`f19347e554`, vieta `9.9e-32`) | 8,192 degree-6 ray-cubic-Bezier / swept-curve intersection polynomials on [0, 1] (20% hit / 80% miss). |
 | `gfx_ray_patch_d09_4k` | 4,096 | 9 | real | 53b/256b | 6.45 / 4.5e+06 | `stratified` | 1.43 MB / 2.16 MB | CERTIFIED (`929508cb63`, vieta `1.2e-31`) | 4,096 degree-9 ray-bicubic-patch / implicit surface intersection polynomials on [0, 1] (20% hit / 80% miss). |
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (8 shards)
+### Other / Custom Shards (9 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -162,6 +168,7 @@
 | `poly_audit_reported_cases_d05` | 3 | 5 | real | 53b/320b | 2.00 / 1.0e+30 | `always_full` | 2.0 KB | CERTIFIED (`9c2b24e5df`, vieta `1.3e-33`) | 3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots. |
 | `quartic_audit_kit_cases` | 93 | 4 | real | 53b/320b | 0.50 / 1.0e+30 | `always_full` | 27.5 KB | CERTIFIED (`120ea326a7`, vieta `1.3e-32`) | 93 quartics from an external audit's verification kit: 61 with a tiny c next to a l3 in the LDLT step, four complex roots of modulus 8.5e-16, four roots within 1.5e-4 of 1, and 30 close pairs (two real roots 2 to 2^26 ulp apart, double roots, near-real conjugate pairs); 320-bit mpmath oracle roots. |
 | `quartic_audit_reported_cases` | 4 | 4 | real | 53b/320b | 1.0e+12 / 1.0e+30 | `always_full` | 2.2 KB | CERTIFIED (`5c8ad98164`, vieta `3.9e-33`) | 4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots. |
+| `quartic_audit_v3_cases` | 283 | 4 | real | 53b/320b | 3.3e-05 / 1.0e+30 | `always_full` | 80.1 KB | CERTIFIED (`d00974a3bb`, vieta `1.5e-32`) | 283 quartics from the third round of an external audit: a root pair decided by the low parts of the monic coefficients, 110 reciprocal quartics t x^4 + x^3 - x^2 + x + t (t = 2^-20 to 2^-129), 169 quartics x^4 + 2^-k x^2 + 2^-k (k = 1 to 900), and three quartics with double and triple roots; 320-bit oracle roots. |
 | `robotics_ik_d16` | 512 | 16 | real | 53b/256b | 37.35 / 1.1e+12 | `stratified` | 472.9 KB | CERTIFIED (`41f94f312c`, vieta `1.6e-31`) | 512 degree-16 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 | `robotics_slam_d10` | 512 | 10 | real | 53b/256b | 9.27 / 2.6e+07 | `stratified` | 304.9 KB | CERTIFIED (`bcd6d232ea`, vieta `1.2e-31`) | 512 degree-10 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 

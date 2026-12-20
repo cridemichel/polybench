@@ -1844,6 +1844,116 @@ def gen_v9_audit_kit_cases(out_dir: Path) -> None:
     )
 
 
+def gen_v9_audit_v3_cases(out_dir: Path) -> None:
+    """Polynomials from the third round of the same external audit
+    (datasets-v9), in seven shards.
+
+    quartic_audit_v3_cases: x^4 + 2^-26 x^3 - x^2 + 2^-101 x + 2^-9 (a root
+    pair decided only by the low parts of the monic coefficients); the
+    reciprocal quartics t x^4 + x^3 - x^2 + x + t, t = 2^-k, k = 20 to 129,
+    whose small root is near -t; x^4 + 2^-k x^2 + 2^-k, whose four complex
+    roots have modulus 2^(-k/4); and three quartics with multiple roots.
+
+    gfx_audit_v3_interval_dNN (one shard per degree, 2 to 8: the batch and
+    interval solvers take one degree per call): polynomials with roots at
+    the ends of [0, 1], two roots 2 ulp apart at 1/2, a near-real pair at
+    1/2, and multiple roots of order 2 to 8 in [0, 1].
+
+    Left out: the audit's x^n - 2^960 x + 2^-1000 style cases, whose smallest
+    root is below the binary64 range (the stored root would be 0), and
+    x^8 - 3 * 2^-1074, whose constant term has 2 significant bits, so the
+    backward error of exact roots evaluates to 1/6."""
+    F = Fraction
+    u = F(1, 2 ** 52)
+    sqfree4: List[Tuple[str, Sequence[float]]] = [
+        ("low_part_pair_q1", [2.0 ** -9, 2.0 ** -101, -1.0, 2.0 ** -26, 1.0]),
+    ]
+    for k in range(20, 130):
+        t = 2.0 ** -k
+        sqfree4.append((f"reciprocal_t2m{k}", [t, 1.0, -1.0, 1.0, t]))
+    for k in list(range(1, 131)) + list(range(140, 901, 20)):
+        t = 2.0 ** -k
+        sqfree4.append((f"biquad_2m{k}", [t, 0.0, t, 0.0, 1.0]))
+    mult4 = [
+        # x^2 (3x - 1)^2: double roots at 0 and 1/3
+        ("double_roots_0_and_third", [((F(0), F(1)), 2), ((F(-1), F(3)), 2)]),
+        # (3x - 2)^3 (4x - 3): a triple root next to a simple one
+        ("triple_root_two_thirds", [((F(-2), F(3)), 3), ((F(-3), F(4)), 1)]),
+        # 18 (x - 1/3)^2 (x + 2) (x - 3/2): exact in binary32 too
+        ("double_root_third_fp32_exact", [((F(-1), F(3)), 2), ((F(2), F(1)), 1), ((F(-3), F(2)), 1)]),
+    ]
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v3_cases",
+        sqfree=sqfree4,
+        closed=mult4,
+        meta={
+            "summary": "283 quartics from the third round of an external audit: a root pair decided by the low parts of the monic coefficients, 110 reciprocal quartics t x^4 + x^3 - x^2 + x + t (t = 2^-20 to 2^-129), 169 quartics x^4 + 2^-k x^2 + 2^-k (k = 1 to 900), and three quartics with double and triple roots; 320-bit oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "multiple_roots", "factor_refinement", "extreme_scaling", "vieta_reconstruction"],
+            "domain_tags": ["multiplicity", "scaling"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 3,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+    half = F(1, 2)
+    closed_g = [
+        # (x + 1)(2x - 1)(4x - 1)(x + 2)(2x - 3): two roots in (0, 1)
+        ("five_simple_roots", [((F(1), F(1)), 1), ((F(-1), F(2)), 1), ((F(-1), F(4)), 1),
+                               ((F(2), F(1)), 1), ((F(-3), F(2)), 1)]),
+        # x (2x - 1)(x + 1): a root at the left end
+        ("left_end_root_x_2x1_x1", [((F(0), F(1)), 1), ((F(-1), F(2)), 1), ((F(1), F(1)), 1)]),
+        # x (4x - 3)(x - 1): roots at both ends
+        ("both_end_roots_x_4x3_x1", [((F(0), F(1)), 1), ((F(-3), F(4)), 1), ((F(-1), F(1)), 1)]),
+        # x (2x - 1)(3x - 2)
+        ("left_end_root_x_2x1_3x2", [((F(0), F(1)), 1), ((F(-1), F(2)), 1), ((F(-2), F(3)), 1)]),
+        # (x - 1)(2x - 1)(3x - 2): a root at the right end
+        ("right_end_root_x1_2x1_3x2", [((F(-1), F(1)), 1), ((F(-1), F(2)), 1), ((F(-2), F(3)), 1)]),
+        # x^2 - x + 1/4 + 2^-52: the conjugate pair 1/2 +- 2^-26 i
+        ("near_real_pair_at_half", [((F(1, 4) + u, F(-1), F(1)), 1)]),
+        # (x^4 - 1)(x - 1/2)(x - 1/2 - 2^-52): two real roots 2 ulp apart
+        ("two_ulp_pair_at_half", [((-half, F(1)), 1), ((-half - u, F(1)), 1), ((F(-1), F(1)), 1),
+                                  ((F(1), F(1)), 1), ((F(1), F(0), F(1)), 1)]),
+        # (3x - 1)^2, (2x - 1)^3, x^2 (3x - 1)^2, (3x - 2)^3 (4x - 3),
+        # 18 (x - 1/3)^2 (x + 2)(x - 3/2), (x - 1)^6, (2x - 1)^8, (x - 1)^6 (x^2 + 1)
+        ("double_root_third", [((F(-1), F(3)), 2)]),
+        ("triple_root_half", [((F(-1), F(2)), 3)]),
+        ("double_roots_0_and_third", [((F(0), F(1)), 2), ((F(-1), F(3)), 2)]),
+        ("triple_root_two_thirds", [((F(-2), F(3)), 3), ((F(-3), F(4)), 1)]),
+        ("double_root_third_fp32_exact", [((F(-1), F(3)), 2), ((F(2), F(1)), 1), ((F(-3), F(2)), 1)]),
+        ("sixfold_root_at_1", [((F(-1), F(1)), 6)]),
+        ("eightfold_root_at_half", [((F(-1), F(2)), 8)]),
+        ("sixfold_root_at_1_x2p1", [((F(-1), F(1)), 6), ((F(1), F(0), F(1)), 1)]),
+    ]
+    by_degree: Dict[int, List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]]] = {}
+    for name, fac in closed_g:
+        deg = sum((len(f) - 1) * mult for f, mult in fac)
+        by_degree.setdefault(deg, []).append((name, fac))
+    for deg in sorted(by_degree):
+        cases = by_degree[deg]
+        mmax = max(mult for _, fac in cases for _, mult in fac)
+        _write_shard_audit(
+            out_dir,
+            f"gfx_audit_v3_interval_d{deg:02d}",
+            sqfree=[],
+            closed=cases,
+            meta={
+                "summary": f"{len(cases)} degree-{deg} polynomials from the third round of an external audit, for [0, 1] interval solvers: " + ", ".join(n.replace("_", " ") for n, _ in cases) + "; 320-bit closed-form oracle roots.",
+                "math_family": "audit_reported_cases",
+                "failure_modes_targeted": ["real_root_count", "multiple_roots", "endpoint_roots", "contact_detection"],
+                "domain_tags": ["multiplicity", "contact_detection"],
+                "tags": ["graphics", "general_poly", "real", "curated", "regression"] + (["multiplicity"] if mmax > 1 else []),
+                "multiplicity_max": mmax,
+                "recommended_for": ["pr_gate", "targeted_debug"],
+                "sampling_policy": "always_full",
+                "default_gates": {"max_bwd_err": 5e-15},
+            },
+        )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1869,7 +1979,8 @@ def main() -> int:
     gen_v9_quartic_multiplicity_ulp_perturbed(out)
     gen_v9_audit_reported_cases(out)
     gen_v9_audit_kit_cases(out)
-    print(f"\nAll 55 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v3_cases(out)
+    print(f"\nAll 62 public benchmark shards generated successfully in {out}")
     return 0
 
 
