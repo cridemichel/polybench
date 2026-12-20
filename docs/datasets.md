@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **62** (20 gzip-compressed `.pbench.gz`, 42 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **111,158**
-- **Total Footprint:** **31.95 MB** on-wire / **45.45 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **62 / 62** shards certified (`cert_hash` verified)
+- **Total Shards:** **67** (20 gzip-compressed `.pbench.gz`, 47 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **111,302**
+- **Total Footprint:** **32.02 MB** on-wire / **45.52 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **67 / 67** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -31,7 +31,7 @@
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 11 | 40,975 | 2–12 | real | 9.36 MB / 14.36 MB | 11/11 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
-| **Other** | 9 | 1,722 | — | — | — | — | — |
+| **Other** | 14 | 1,866 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -158,13 +158,18 @@
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (9 shards)
+### Other / Custom Shards (14 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | `dsp_root_music_cmplx_d32` | 256 | 32 | complex | 53b/256b | 13.05 / 5.6e+07 | `stratified` | 526.9 KB | CERTIFIED (`9891c76d49`, vieta `2.5e-31`) | 256 complex degree-32 Root-MUSIC array-processing polynomials (8 unit-circle signal roots + 24 interior noise roots). |
 | `poly_audit_close_pairs_d05` | 30 | 5 | real | 53b/320b | 1.33 / 1.0e+30 | `always_full` | 11.0 KB | CERTIFIED (`084d6e9379`, vieta `4.4e-33`) | 30 quintics q (x^3 + 1/8) from an external audit's verification kit, where q has two real roots 2 to 2^26 ulp apart, a double root at 1/2, or a near-real conjugate pair; 320-bit closed-form oracle roots. |
 | `poly_audit_close_pairs_d08` | 29 | 8 | real | 53b/320b | 1.48 / 5.1e+15 | `always_full` | 15.4 KB | CERTIFIED (`cf968671f6`, vieta `1.9e-32`) | 29 degree-8 polynomials q (x^6 + 1/8) from an external audit's verification kit, where q has two real roots 2 to 2^26 ulp apart or a near-real conjugate pair; 320-bit mpmath oracle roots. |
+| `poly_audit_pairs_pm1_d03` | 27 | 3 | real | 53b/320b | 1.1e+15 / 1.0e+30 | `always_full` | 7.2 KB | CERTIFIED (`5f859fa3cf`, vieta `0.0e+00`) | 27 degree-3 polynomials g (x - 1/2)(x - 1/2 - s u)(x^1 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^1 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
+| `poly_audit_pairs_pm1_d04` | 27 | 4 | real | 53b/320b | 2.8e+14 / 1.0e+30 | `always_full` | 8.7 KB | CERTIFIED (`41792739dd`, vieta `0.0e+00`) | 27 degree-4 polynomials g (x - 1/2)(x - 1/2 - s u)(x^2 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^2 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
+| `poly_audit_pairs_pm1_d05` | 30 | 5 | real | 53b/320b | 4.00 / 1.0e+30 | `always_full` | 11.2 KB | CERTIFIED (`4096edad4d`, vieta `1.3e-33`) | 30 degree-5 polynomials g (x - 1/2)(x - 1/2 - s u)(x^3 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^3 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
+| `poly_audit_pairs_pm1_d08` | 30 | 8 | real | 53b/320b | 1.00 / 1.0e+30 | `always_full` | 16.1 KB | CERTIFIED (`b6dc7be407`, vieta `2.6e-33`) | 30 degree-8 polynomials g (x - 1/2)(x - 1/2 - s u)(x^6 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^6 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
+| `poly_audit_pairs_pm1_d16` | 30 | 16 | real | 53b/320b | 0.31 / 1.0e+30 | `always_full` | 29.2 KB | CERTIFIED (`1f30d63503`, vieta `7.8e-33`) | 30 degree-16 polynomials g (x - 1/2)(x - 1/2 - s u)(x^14 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^14 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
 | `poly_audit_reported_cases_d05` | 3 | 5 | real | 53b/320b | 2.00 / 1.0e+30 | `always_full` | 2.0 KB | CERTIFIED (`9c2b24e5df`, vieta `1.3e-33`) | 3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots. |
 | `quartic_audit_kit_cases` | 93 | 4 | real | 53b/320b | 0.50 / 1.0e+30 | `always_full` | 27.5 KB | CERTIFIED (`120ea326a7`, vieta `1.3e-32`) | 93 quartics from an external audit's verification kit: 61 with a tiny c next to a l3 in the LDLT step, four complex roots of modulus 8.5e-16, four roots within 1.5e-4 of 1, and 30 close pairs (two real roots 2 to 2^26 ulp apart, double roots, near-real conjugate pairs); 320-bit mpmath oracle roots. |
 | `quartic_audit_reported_cases` | 4 | 4 | real | 53b/320b | 1.0e+12 / 1.0e+30 | `always_full` | 2.2 KB | CERTIFIED (`5c8ad98164`, vieta `3.9e-33`) | 4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots. |

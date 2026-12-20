@@ -1653,8 +1653,23 @@ def _write_shard_audit(
                         nxt[i + j] += u * v
                 c = nxt
             fm = [mp.mpf(x.numerator) / x.denominator for x in f]
-            if len(f) == 2:
+            if len(f) == 1:  # constant factor (a common scale)
+                fr = []
+            elif len(f) == 2:
                 fr = [-fm[0] / fm[1]]
+            elif len(f) > 3:
+                # binomial x^m + e, e = +-1: roots exp(i pi (2j + 1) / m) or
+                # exp(2 i pi j / m), with the real ones set exactly to +-1
+                m_ = len(f) - 1
+                if f[-1] != 1 or abs(f[0]) != 1 or any(x != 0 for x in f[1:-1]):
+                    raise ValueError(f"{name}: only x^m +- 1 factors of degree > 2 are supported")
+                fr = []
+                for j in range(m_):
+                    num = 2 * j + 1 if f[0] > 0 else 2 * j      # angle = pi num / m
+                    if (2 * num) % (2 * m_) == 0:
+                        fr.append(mp.mpf(1) if (num // m_) % 2 == 0 else mp.mpf(-1))
+                    else:
+                        fr.append(mp.expjpi(mp.mpf(num) / m_))
             else:
                 disc = fm[1] * fm[1] - 4 * fm[2] * fm[0]
                 sq = mp.sqrt(disc) if disc >= 0 else mp.mpc(0, mp.sqrt(-disc))
@@ -1846,7 +1861,7 @@ def gen_v9_audit_kit_cases(out_dir: Path) -> None:
 
 def gen_v9_audit_v3_cases(out_dir: Path) -> None:
     """Polynomials from the third round of the same external audit
-    (datasets-v9), in seven shards.
+    (datasets-v9), in seven shards; gen_v9_audit_v3_pairs adds five more.
 
     quartic_audit_v3_cases: x^4 + 2^-26 x^3 - x^2 + 2^-101 x + 2^-9 (a root
     pair decided only by the low parts of the monic coefficients); the
@@ -1954,6 +1969,58 @@ def gen_v9_audit_v3_cases(out_dir: Path) -> None:
         )
 
 
+def gen_v9_audit_v3_pairs(out_dir: Path) -> None:
+    """Close real pairs times x^m +- 1 (datasets-v9), from the pairs.py
+    family of the third round of the same audit, one shard per degree
+    3, 4, 5, 8 and 16: g (x - 1/2)(x - 1/2 - s u)(x^m + e), u = 2^-53,
+    s = 0, 2, 4, 8, 16 (the double root and pairs 2 to 16 ulp apart; odd s
+    would make 1 + s u inexact), e = +-1, common scale g = 1, 2^-500,
+    2^500.  Cases whose expanded coefficients are not exact are left out."""
+    F = Fraction
+    u = F(1, 2 ** 53)
+    for n in (3, 4, 5, 8, 16):
+        m = n - 2
+        closed = []
+        for s_ in (0, 2, 4, 8, 16):
+            for e in (1, -1):
+                binom = tuple([F(e)] + [F(0)] * (m - 1) + [F(1)])
+                for gname, g in (("1", F(1)), ("2m500", F(1, 2 ** 500)), ("2p500", F(2 ** 500))):
+                    fac = [((g,), 1)]
+                    if s_ == 0:
+                        fac.append(((F(-1, 2), F(1)), 2))
+                    else:
+                        fac += [((F(-1, 2), F(1)), 1), ((-(F(1, 2) + s_ * u), F(1)), 1)]
+                    fac.append((binom, 1))
+                    c = [F(1)]
+                    for f, mult in fac:
+                        for _ in range(mult):
+                            nxt = [F(0)] * (len(c) + len(f) - 1)
+                            for i, a in enumerate(c):
+                                for j, b in enumerate(f):
+                                    nxt[i + j] += a * b
+                            c = nxt
+                    if any(F(float(x)) != x for x in c):
+                        continue
+                    closed.append((f"pair_s{s_}_{'p' if e > 0 else 'm'}1_g{gname}", fac))
+        _write_shard_audit(
+            out_dir,
+            f"poly_audit_pairs_pm1_d{n:02d}",
+            sqfree=[],
+            closed=closed,
+            meta={
+                "summary": f"{len(closed)} degree-{n} polynomials g (x - 1/2)(x - 1/2 - s u)(x^{m} +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^{m} +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots.",
+                "math_family": "audit_reported_cases",
+                "failure_modes_targeted": ["real_root_count", "multiple_roots", "root_clusters"],
+                "domain_tags": ["multiplicity", "clusters"],
+                "tags": ["general_poly", "real", "curated", "regression", "multiplicity"] + (["quartic"] if n == 4 else []),
+                "multiplicity_max": 2,
+                "recommended_for": ["pr_gate", "targeted_debug"],
+                "sampling_policy": "always_full",
+                "default_gates": {"max_bwd_err": 5e-15},
+            },
+        )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1980,7 +2047,8 @@ def main() -> int:
     gen_v9_audit_reported_cases(out)
     gen_v9_audit_kit_cases(out)
     gen_v9_audit_v3_cases(out)
-    print(f"\nAll 62 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v3_pairs(out)
+    print(f"\nAll 67 public benchmark shards generated successfully in {out}")
     return 0
 
 
