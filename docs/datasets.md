@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **49** (20 gzip-compressed `.pbench.gz`, 29 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **110,672**
-- **Total Footprint:** **31.79 MB** on-wire / **45.30 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **49 / 49** shards certified (`cert_hash` verified)
+- **Total Shards:** **50** (20 gzip-compressed `.pbench.gz`, 30 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **110,701**
+- **Total Footprint:** **31.80 MB** on-wire / **45.30 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **50 / 50** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -27,7 +27,7 @@
 | **9. Complex General-Degree (D = 8, 16)** | 2 | 768 | 8–16 | complex | 555.6 KB | 2/2 | `pareto_bench`, `pr_gate` |
 | **10. Warm-Start Continuation (Real & Complex)** | 5 | 8,320 | 4–8 | complex, real | 1.89 MB / 2.73 MB | 5/5 | `pareto_bench`, `pr_gate` |
 | **11. FP32 Tier-A (Real & Complex, 24-bit)** | 4 | 2,048 | 4–8 | complex, real | 743.5 KB | 4/4 | `pareto_bench`, `pr_gate` |
-| **12. Ill-Conditioned, Clusters & Multiplicity** | 2 | 17 | 4–16 | real | 10.6 KB | 2/2 | `pr_gate`, `targeted_debug` |
+| **12. Ill-Conditioned, Clusters & Multiplicity** | 3 | 46 | 4–16 | real | 20.3 KB | 3/3 | `pr_gate`, `targeted_debug` |
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 5 | 40,960 | 4–12 | real | 9.35 MB / 14.35 MB | 5/5 | `graphics_bench`, `pareto_bench`, `soak` |
@@ -121,12 +121,13 @@
 | `fp32_tier_a_d04` | 512 | 4 | real | 24b/256b | 1.31 / 23.99 | `stratified` | 126.8 KB | CERTIFIED (`7be89fa41f`, vieta `6.3e-32`) | 512 Tier-A (<=24-bit exact FP32) degree-4 polynomials backed by 256-bit MPSolve oracle; evaluates FP32, FP64, DD106, and MPFR bit-exactly. |
 | `fp32_tier_a_d08` | 512 | 8 | real | 24b/256b | 0.94 / 33.75 | `stratified` | 230.8 KB | CERTIFIED (`129600525d`, vieta `1.1e-31`) | 512 Tier-A (<=24-bit exact FP32) degree-8 polynomials backed by 256-bit MPSolve oracle; evaluates FP32, FP64, DD106, and MPFR bit-exactly. |
 
-### 12. Ill-Conditioned, Clusters & Multiplicity (2 shards)
+### 12. Ill-Conditioned, Clusters & Multiplicity (3 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | `poly_wilkinson_mignotte_ortho` | 9 | 8–16 | real | 53b/256b | 5.0e+03 / 2.0e+10 | `always_full` | 7.3 KB | CERTIFIED (`779c33f253`, vieta `1.2e-31`) | Classic ill-conditioned & orthogonal polynomials: Wilkinson W10-W15, Mignotte d8-d12, Chebyshev T12/T16. |
 | `quartic_multiplicity_double_real_curated` | 8 | 4 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 3.3 KB | CERTIFIED (`28697796fa`, vieta `6.2e-33`) | 8 quartics with exact binary64 coefficients and real double roots, including (t^2 - t + 13/64)^2; closed-form 320-bit oracle roots. |
+| `quartic_multiplicity_ulp_perturbed` | 29 | 4 | real | 53b/320b | 1.6e+08 / 1.3e+09 | `always_full` | 9.7 KB | CERTIFIED (`dea2f6e796`, vieta `1.3e-32`) | 29 quartics with a real double root, or a tangency, whose constant term is moved by 1 to 40 ulps, including (t^2 - t + 13/64)^2 + m 2^-57; the move decides the real-root count (Sturm-verified); 320-bit mpmath oracle roots. |
 
 ### 13. Industry Classic Suites (Jenkins–Traub & MPSolve) (2 shards)
 

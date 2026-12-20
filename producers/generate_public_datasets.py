@@ -1361,6 +1361,41 @@ def _write_mp_root_shard(
     return out_path
 
 
+def _exact_nreal_squarefree(c: Sequence[float]) -> int:
+    """Number of real roots of a square-free polynomial with binary64
+    coefficients (ascending), by a Sturm sequence over the rationals."""
+
+    def trim(q: List[Fraction]) -> List[Fraction]:
+        while len(q) > 1 and q[-1] == 0:
+            q = q[:-1]
+        return q
+
+    def rem(a: List[Fraction], b: List[Fraction]) -> List[Fraction]:
+        a = list(a)
+        while len(a) >= len(b) and any(a):
+            f = a[-1] / b[-1]
+            sh = len(a) - len(b)
+            for i, v in enumerate(b):
+                a[i + sh] -= f * v
+            a = trim(a[:-1]) if len(a) > 1 else [Fraction(0)]
+        return trim(a)
+
+    def changes(vals: List[Fraction]) -> int:
+        v = [x for x in vals if x != 0]
+        return sum(1 for u, w in zip(v, v[1:]) if (u > 0) != (w > 0))
+
+    p = trim([Fraction(float(x)) for x in c])
+    seq = [p, trim([k * p[k] for k in range(1, len(p))])]
+    while len(seq[-1]) > 1:
+        r = rem(seq[-2], seq[-1])
+        if not any(r):
+            raise ValueError("polynomial is not square-free")
+        seq.append([-x for x in r])
+    at_pos = [q[-1] for q in seq]
+    at_neg = [q[-1] * (1 if (len(q) - 1) % 2 == 0 else -1) for q in seq]
+    return changes(at_neg) - changes(at_pos)
+
+
 def _write_shard_mp_polyroots(
     out_dir: Path,
     *,
@@ -1405,6 +1440,9 @@ def _write_shard_mp_polyroots(
         n_cplx = sum(1 for z in clean if z.imag != 0)
         if n_cplx % 2:
             raise ValueError(f"{name}: odd number of non-real roots")
+        n_exact = _exact_nreal_squarefree(cf)
+        if len(clean) - n_cplx != n_exact:
+            raise ValueError(f"{name}: {len(clean) - n_cplx} real roots, Sturm count {n_exact}")
         clean.sort(key=lambda z: (z.imag != 0, float(z.real), float(z.imag)))
         coeffs_list.append(cf)
         roots_list.append(clean)
@@ -1483,6 +1521,68 @@ def gen_v9_quartic_near_biquad_reported(out_dir: Path) -> None:
     )
 
 
+def gen_v9_quartic_multiplicity_ulp_perturbed(out_dir: Path) -> None:
+    """Quartics with a real double root whose constant term is moved by a few
+    ulps (datasets-v9).  Each move decides the real-root count: P + delta for
+    a sum of squares P has no real root when delta > 0, and two close real
+    pairs when delta < 0."""
+    F = Fraction
+    u57 = 2.0 ** -57   # one ulp of 169/4096
+    cases: List[Tuple[str, List[float]]] = []
+    # (t^2 - t + 13/64)^2 + m 2^-57: real roots 4 for m < 0, 0 for m > 0
+    base = [169.0 / 4096.0, -13.0 / 32.0, 45.0 / 32.0, -2.0, 1.0]
+    for m in (-40, -29, -28, -6, -5, -2, -1, 1, 2, 5, 6, 28, 29, 40):
+        c = list(base)
+        c[0] = base[0] + m * u57
+        cases.append((f"t2_t_13_64_sq_d_{'plus' if m > 0 else 'minus'}_{abs(m)}ulp", c))
+    # the same times 3 (exact): one ulp of 507/4096 is 2^-56
+    for m in (-1, 1, 2):
+        c = [3.0 * x for x in base]
+        c[0] = 3.0 * base[0] + m * 2.0 ** -56
+        cases.append((f"t2_t_13_64_sq_times_3_d_{'plus' if m > 0 else 'minus'}_{abs(m)}ulp", c))
+    # 0.7 times the quartic with every coefficient rounded, constant term moved
+    # by k ulps: the rounding already decides the count (4, 4, 4, 2 for k = -1..2)
+    for k in (-1, 0, 1, 2):
+        c = [0.7 * x for x in base]
+        for _ in range(abs(k)):
+            c[0] = math.nextafter(c[0], math.copysign(math.inf, k))
+        tag = "as_rounded" if k == 0 else f"d_{'plus' if k > 0 else 'minus'}_{abs(k)}ulp"
+        cases.append((f"t2_t_13_64_sq_times_0p7_rounded_{tag}", c))
+    # roots scaled by 1024: (t^2 - 1024 t + 212992)^2 + m 2^-17 (one ulp of 212992^2)
+    for m in (-1, 1):
+        c = [float(F(212992) ** 2) + m * 2.0 ** -17, -436207616.0, 1474560.0, -2048.0, 1.0]
+        cases.append((f"scaled_2p10_sq_d_{'plus' if m > 0 else 'minus'}_1ulp", c))
+    # tangent quartics with a generic leading coefficient, constant term moved
+    # by one ulp; the monic form is rounded, so only the original coefficients
+    # decide the count
+    for name, hexes in (
+        ("generic_c4_tangent_a_d_plus_1ulp", ("0x1.5ee22d6853350p+5", "-0x1.e53247aac1307p+6", "0x1.f2804c0e60ff1p+5", "0x1.c058bd584c220p+4", "0x1.599fcd3d2f444p+2")),
+        ("generic_c4_tangent_b_d_minus_1ulp", ("-0x1.fb325ce6ee101p-1", "0x1.53af5abc574b5p+2", "-0x1.4d0f6bf1e3a5ep+2", "-0x1.8cc31928782c3p+2", "0x1.2bb4352ae024ep+1")),
+        ("generic_c4_tangent_c_d_plus_1ulp", ("0x1.9a1164069b061p+4", "-0x1.6a2b45e3d99b6p+6", "0x1.7740e104c9cddp+6", "-0x1.ab27a957e3cc2p+4", "0x1.5df537391d511p+2")),
+        ("generic_c4_tangent_d_d_minus_1ulp", ("-0x1.197f45facfbfep+4", "-0x1.7b59ea80891cap+6", "-0x1.836ce3c6f7f92p+5", "0x1.0b670b2c6c92fp+4", "0x1.3795600bbc110p+3")),
+        # grazing ray-torus tangencies with the constant term raised by one ulp
+        ("grazing_tangent_a_d_plus_1ulp", ("0x1.27fc880000001p+0", "-0x1.522fa00000000p+2", "0x1.02c8800000000p+3", "-0x1.2f00000000000p+2", "0x1.0000000000000p+0")),
+        ("grazing_tangent_b_d_plus_1ulp", ("0x1.2a3c200000001p-3", "-0x1.e652800000000p+0", "0x1.bd19000000000p+2", "-0x1.3d00000000000p+2", "0x1.0000000000000p+0")),
+    ):
+        cases.append((name, [float.fromhex(h) for h in hexes]))
+    _write_shard_mp_polyroots(
+        out_dir,
+        dataset_id="quartic_multiplicity_ulp_perturbed",
+        cases=cases,
+        meta={
+            "summary": "29 quartics with a real double root, or a tangency, whose constant term is moved by 1 to 40 ulps, including (t^2 - t + 13/64)^2 + m 2^-57; the move decides the real-root count (Sturm-verified); 320-bit mpmath oracle roots.",
+            "math_family": "quartic_double_root_ulp_perturbation",
+            "failure_modes_targeted": ["real_root_count", "double_real_root_split", "spurious_tangency", "monic_rounding"],
+            "domain_tags": ["multiplicity", "tangency", "contact_detection"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 1,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1505,7 +1605,8 @@ def main() -> int:
     gen_v8_domain_showcase_shards(out)
     gen_v9_quartic_double_real_curated(out)
     gen_v9_quartic_near_biquad_reported(out)
-    print(f"\nAll 49 public benchmark shards generated successfully in {out}")
+    gen_v9_quartic_multiplicity_ulp_perturbed(out)
+    print(f"\nAll 50 public benchmark shards generated successfully in {out}")
     return 0
 
 
