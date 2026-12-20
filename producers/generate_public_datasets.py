@@ -1730,6 +1730,120 @@ def gen_v9_audit_reported_cases(out_dir: Path) -> None:
         },
     )
 
+def gen_v9_audit_kit_cases(out_dir: Path) -> None:
+    """Polynomials from the follow-up verification kit of the same audit
+    (datasets-v9), in three shards: 93 quartics, 30 quintics and 29
+    polynomials of degree 8.
+
+    The close pairs are q (x^(n-2) + 1/8) with q = (x - 1/2)(x - 1/2 - 2 k u)
+    + j u / 2 and u = 2^-53, so every expanded coefficient is exact.  For
+    j = 0 the roots 1/2 and 1/2 + 2 k u are both binary64 numbers, 2 k ulp
+    apart; j = 1 gives a conjugate pair for small k, and j = -1 two real
+    roots about 2^-27 apart."""
+    F = Fraction
+    u = F(1, 2 ** 53)
+    ks = (0, 1, 2, 3, 8, 256, 65536, 2 ** 20, 2 ** 24, 2 ** 25)
+
+    def pair_factors(k: int, j: int) -> List[Tuple[Sequence[Fraction], int]]:
+        if j == 0:
+            if k == 0:
+                return [((F(-1, 2), F(1)), 2)]
+            return [((F(-1, 2), F(1)), 1), ((-(F(1, 2) + 2 * k * u), F(1)), 1)]
+        return [((F(1, 4) + k * u + j * u / 2, -1 - 2 * k * u, F(1)), 1)]
+
+    # x^4 + 2^-7 x^3 + s 2^-e x + d: a tiny c next to a l3 in the LDLT step;
+    # the factor refinement stopped on the relative error weighted by 1/|c|
+    lfam = [(-7, 1, 61), (-7, 1, 75), (-7, 1, 77), (-7, 1, 78)]
+    lfam += [(-7, sg, e) for e in range(79, 94) for sg in (-1, 1)]
+    lfam += [(-6, -1, 61), (-6, -1, 63), (-6, 1, 64), (-6, -1, 65), (-6, 1, 66), (-6, -1, 67),
+             (-6, 1, 68), (-6, -1, 69), (-6, 1, 70), (-6, -1, 71), (-6, 1, 72), (-6, -1, 73),
+             (-6, 1, 74), (-6, -1, 75), (-6, -1, 76), (-6, -1, 77), (-6, 1, 77), (-6, -1, 78),
+             (-6, -1, 79)]
+    lfam += [(-5, -1, 61), (-5, -1, 65), (-5, 1, 67), (-5, -1, 69), (-5, 1, 71), (-5, -1, 73),
+             (-5, 1, 78), (-5, 1, 79)]
+    sqfree4: List[Tuple[str, Sequence[float]]] = [
+        # four complex roots of modulus 8.5e-16
+        ("tiny_quartet_q5", [float.fromhex(h) for h in (
+            "0x1.aead2c012a121p-201", "0x1.2e1b66b23a06bp-247", "0x0.0p+0",
+            "0x1.41cc82c662ed1p-132", "0x1.0000000000000p+0")]),
+        # four roots within 1.5e-4 of 1, two of them real
+        ("cluster_at_1_q6", [float.fromhex(h) for h in (
+            "0x1.ffffffffffffbp-1", "-0x1.ffffffffffffep+1", "0x1.7ffffffffffffp+2",
+            "-0x1.0000000000000p+2", "0x1.0000000000000p+0")]),
+    ]
+    for d, sg, e in lfam:
+        sqfree4.append((f"ldlt_tiny_c_d{-d}_{'p' if sg > 0 else 'm'}2m{e}",
+                        [float(d), sg * 2.0 ** -e, 0.0, 2.0 ** -7, 1.0]))
+    closed4 = []
+    closed5 = []
+    sqfree8: List[Tuple[str, Sequence[float]]] = []
+    for k in ks:
+        for j in (-1, 0, 1):
+            tag = f"pair_k{k}_j{'m1' if j < 0 else j}"
+            fac = pair_factors(k, j)
+            closed4.append((tag, fac + [((F(1, 8), F(0), F(1)), 1)]))
+            closed5.append((tag, fac + [((F(1, 2), F(1)), 1), ((F(1, 4), F(-1, 2), F(1)), 1)]))
+            if k == 0 and j == 0:
+                continue                        # a double root: not square-free
+            q = [F(1, 4) + k * u + j * u / 2, -1 - 2 * k * u, F(1)]
+            c8 = [F(0)] * 9
+            for i in range(3):
+                c8[i] += q[i] / 8
+                c8[6 + i] += q[i]
+            sqfree8.append((tag, [float(x) for x in c8]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_kit_cases",
+        sqfree=sqfree4,
+        closed=closed4,
+        meta={
+            "summary": "93 quartics from an external audit's verification kit: 61 with a tiny c next to a l3 in the LDLT step, four complex roots of modulus 8.5e-16, four roots within 1.5e-4 of 1, and 30 close pairs (two real roots 2 to 2^26 ulp apart, double roots, near-real conjugate pairs); 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "double_real_root_split", "ldlt_candidate_selection", "factor_refinement", "root_clusters"],
+            "domain_tags": ["multiplicity", "clusters", "contact_detection"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_close_pairs_d05",
+        sqfree=[],
+        closed=closed5,
+        meta={
+            "summary": "30 quintics q (x^3 + 1/8) from an external audit's verification kit, where q has two real roots 2 to 2^26 ulp apart, a double root at 1/2, or a near-real conjugate pair; 320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "double_real_root_split", "multiple_roots"],
+            "domain_tags": ["multiplicity", "contact_detection"],
+            "tags": ["general_degree", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_close_pairs_d08",
+        sqfree=sqfree8,
+        closed=[],
+        meta={
+            "summary": "29 degree-8 polynomials q (x^6 + 1/8) from an external audit's verification kit, where q has two real roots 2 to 2^26 ulp apart or a near-real conjugate pair; 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "double_real_root_split"],
+            "domain_tags": ["contact_detection"],
+            "tags": ["general_degree", "real", "curated", "regression"],
+            "multiplicity_max": 1,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1754,7 +1868,8 @@ def main() -> int:
     gen_v9_quartic_near_biquad_reported(out)
     gen_v9_quartic_multiplicity_ulp_perturbed(out)
     gen_v9_audit_reported_cases(out)
-    print(f"\nAll 52 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_kit_cases(out)
+    print(f"\nAll 55 public benchmark shards generated successfully in {out}")
     return 0
 
 
