@@ -1583,6 +1583,153 @@ def gen_v9_quartic_multiplicity_ulp_perturbed(out_dir: Path) -> None:
     )
 
 
+def _write_shard_audit(
+    out_dir: Path,
+    dataset_id: str,
+    sqfree: Sequence[Tuple[str, Sequence[float]]],
+    closed: Sequence[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]],
+    meta: Dict[str, Any],
+    bits: int = 320,
+    force: bool = False,
+) -> None:
+    """Shard of square-free cases (mpmath.polyroots, Newton-polished, checked
+    against an exact Sturm count) and closed-form cases (rational factors
+    with multiplicities)."""
+    import mpmath as mp
+
+    out_path = out_dir / f"{dataset_id}.pbench"
+    if not force and out_path.exists() and out_path.stat().st_size > 128:
+        print(f"Cached    {out_path.name:42s} ({out_path.stat().st_size / 1024:7.1f} KB)")
+        return
+    mp.mp.prec = bits
+    names: List[str] = []
+    coeffs_list: List[np.ndarray] = []
+    roots_list: List[List[Any]] = []
+    for name, c in sqfree:
+        cf = np.array([float(x) for x in c], dtype=np.float64)
+        cm = [mp.mpf(Fraction(float(x)).numerator) / Fraction(float(x)).denominator for x in cf]
+        dcm = [k * cm[k] for k in range(1, len(cm))]
+        zs = mp.polyroots(list(reversed(cm)), maxsteps=2000, extraprec=2 * bits)
+        clean: List[Any] = []
+        for z in zs:
+            z = mp.mpc(z)
+            with mp.workprec(2 * bits):         # Newton polish to the full working precision
+                for _ in range(60):
+                    pz, dz = mp.mpc(0), mp.mpc(0)
+                    for k in range(len(cm) - 1, -1, -1):
+                        pz = pz * z + cm[k]
+                    for k in range(len(dcm) - 1, -1, -1):
+                        dz = dz * z + dcm[k]
+                    if dz == 0:
+                        break
+                    step = pz / dz
+                    z -= step
+                    if abs(step) <= mp.mpf(2) ** -(2 * bits - 8) * abs(z):
+                        break
+            if abs(z.imag) <= mp.mpf(2) ** -(bits - 8) * abs(z):
+                z = mp.mpc(z.real, 0)
+            pz, sz = mp.mpc(0), mp.mpf(0)
+            for k in range(len(cm) - 1, -1, -1):
+                pz = pz * z + cm[k]
+                sz = sz * abs(z) + abs(cm[k])
+            if abs(pz) > mp.mpf(2) ** -(bits - 16) * sz:
+                raise ValueError(f"{name}: residual {mp.nstr(abs(pz) / sz, 5)} above 2^-{bits - 16}")
+            clean.append(z)
+        n_cplx = sum(1 for z in clean if z.imag != 0)
+        if n_cplx % 2 or len(clean) - n_cplx != _exact_nreal_squarefree(cf):
+            raise ValueError(f"{name}: real-root count disagrees with the Sturm count")
+        clean.sort(key=lambda z: (z.imag != 0, float(z.real), float(z.imag)))
+        names.append(name)
+        coeffs_list.append(cf)
+        roots_list.append(clean)
+    for name, factors in closed:
+        c = [Fraction(1)]
+        zs2: List[Any] = []
+        for f, mult in factors:
+            for _ in range(mult):
+                nxt = [Fraction(0)] * (len(c) + len(f) - 1)
+                for i, u in enumerate(c):
+                    for j, v in enumerate(f):
+                        nxt[i + j] += u * v
+                c = nxt
+            fm = [mp.mpf(x.numerator) / x.denominator for x in f]
+            if len(f) == 2:
+                fr = [-fm[0] / fm[1]]
+            else:
+                disc = fm[1] * fm[1] - 4 * fm[2] * fm[0]
+                sq = mp.sqrt(disc) if disc >= 0 else mp.mpc(0, mp.sqrt(-disc))
+                fr = [(-fm[1] - sq) / (2 * fm[2]), (-fm[1] + sq) / (2 * fm[2])]
+            zs2.extend(fr * mult)
+        if any(Fraction(float(x)) != x for x in c):
+            raise ValueError(f"{name}: coefficients are not exact in binary64")
+        names.append(name)
+        coeffs_list.append(np.array([float(x) for x in c], dtype=np.float64))
+        roots_list.append(zs2)
+    _write_mp_root_shard(out_path, dataset_id, names, coeffs_list, roots_list, meta, bits,
+                         f"mpmath-polyroots-and-closed-form-{bits}bit")
+
+
+def gen_v9_audit_reported_cases(out_dir: Path) -> None:
+    """Polynomials from an external audit of polypp's fixed-precision solvers
+    (datasets-v9), in two shards: four quartics and three quintics.  The
+    audit's x^n - 2^100 x + 2^-1000 is left out: its root near 2^-1100 is
+    below the binary64 range, so the stored root would be 0."""
+    F = Fraction
+    h, q, e = F(1, 2 ** 27), F(1, 2 ** 25), F(1, 2 ** 48)
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_reported_cases",
+        sqfree=[
+            # x^4 + 2^-39 x^3 - 2^-93 x + 5/8 and x^4 + 2^-26 x^3 - 2^-80 x + 1/2:
+            # a tiny c next to a l3 in the LDLT step (two complex pairs each)
+            ("ldlt_tiny_c_2m93", [0.625, -2.0 ** -93, 0.0, 2.0 ** -39, 1.0]),
+            ("ldlt_tiny_c_2m80", [0.5, -2.0 ** -80, 0.0, 2.0 ** -26, 1.0]),
+        ],
+        closed=[
+            # [(x-1)^2 - 2^-27][(x-1)^2 - 2^-25]: four real roots within 2^-12.5 of 1
+            ("four_real_cluster_at_1", [((1 - h, F(-2), F(1)), 1), ((1 - q, F(-2), F(1)), 1)]),
+            # (x-1)^2 [(x-1)^2 + 2^-48]: a double root and the pair 1 +- 2^-24 i
+            ("double_root_and_pair_at_1", [((F(-1), F(1)), 2), ((1 + e, F(-2), F(1)), 1)]),
+        ],
+        meta={
+            "summary": "4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "root_clusters", "ldlt_candidate_selection", "multiple_roots"],
+            "domain_tags": ["multiplicity", "clusters"],
+            "tags": ["quartic", "real", "curated", "regression"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_reported_cases_d05",
+        sqfree=[
+            # 2^-600 x^5 - 2^600: roots 2^240 times the fifth roots of unity
+            ("scale_2p600", [-2.0 ** 600, 0.0, 0.0, 0.0, 0.0, 2.0 ** -600]),
+        ],
+        closed=[
+            # [(x - 1/2)^2 + 2^-52] (x^3 + 1): the pair 1/2 +- 2^-26 i, one real root
+            ("near_real_pair", [((F(1, 4) + F(1, 2 ** 52), F(-1), F(1)), 1), ((F(1), F(1)), 1),
+                                ((F(1), F(-1), F(1)), 1)]),
+            # (x - 1)^3 (x^2 + 1): a triple root at 1
+            ("triple_root_at_1", [((F(-1), F(1)), 3), ((F(1), F(0), F(1)), 1)]),
+        ],
+        meta={
+            "summary": "3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "multiple_roots", "extreme_scaling"],
+            "domain_tags": ["multiplicity", "scaling"],
+            "tags": ["general_degree", "real", "curated", "regression"],
+            "multiplicity_max": 3,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -1606,7 +1753,8 @@ def main() -> int:
     gen_v9_quartic_double_real_curated(out)
     gen_v9_quartic_near_biquad_reported(out)
     gen_v9_quartic_multiplicity_ulp_perturbed(out)
-    print(f"\nAll 50 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_reported_cases(out)
+    print(f"\nAll 52 public benchmark shards generated successfully in {out}")
     return 0
 
 

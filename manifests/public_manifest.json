@@ -2466,6 +2466,148 @@
       }
     },
     {
+      "id": "quartic_audit_reported_cases",
+      "file": "quartic_audit_reported_cases.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_reported_cases.pbench",
+      "sha256": "65e2f434e37f41bb89b6a623274b10cb67d418d15455f73cf4c4ead5a6013acd",
+      "compression": "none",
+      "summary": "4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "real_root_count",
+        "root_clusters",
+        "ldlt_candidate_selection",
+        "multiple_roots"
+      ],
+      "domain_tags": [
+        "multiplicity",
+        "clusters"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 2,
+      "condition_number_summary": {
+        "median": 1036263055010.8599,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 4,
+        "lanes": 4,
+        "steps": 1,
+        "size_bytes": 2283
+      },
+      "num_polys": 4,
+      "num_lanes": 4,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 4,
+        "roots_verified": 16,
+        "max_vieta_rel_err": 3.876144860309936e-33,
+        "max_bwd_err_hp": 8.361897733960045e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "65e2f434e37f41bb89b6a623274b10cb67d418d15455f73cf4c4ead5a6013acd",
+        "wire_sha256": "65e2f434e37f41bb89b6a623274b10cb67d418d15455f73cf4c4ead5a6013acd",
+        "certified_utc": "2026-12-20T12:57:07Z",
+        "cert_hash": "5c8ad9816419a8a1f322ef01d4600f2b5dfba018f9f1af60cb229f19d48d7ed7"
+      }
+    },
+    {
+      "id": "poly_audit_reported_cases_d05",
+      "file": "poly_audit_reported_cases_d05.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_reported_cases_d05.pbench",
+      "sha256": "902384a8bc6ad20e833db662a44d7e5cc578e5a1d1d40693882100020cf46e50",
+      "compression": "none",
+      "summary": "3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "real_root_count",
+        "multiple_roots",
+        "extreme_scaling"
+      ],
+      "domain_tags": [
+        "multiplicity",
+        "scaling"
+      ],
+      "tags": [
+        "general_degree",
+        "real",
+        "curated",
+        "regression"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        5,
+        5
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 3,
+      "condition_number_summary": {
+        "median": 2.0000000000000004,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 3,
+        "lanes": 3,
+        "steps": 1,
+        "size_bytes": 2040
+      },
+      "num_polys": 3,
+      "num_lanes": 3,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 3,
+        "roots_verified": 15,
+        "max_vieta_rel_err": 1.2955343812977908e-33,
+        "max_bwd_err_hp": 5.847638384247594e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "902384a8bc6ad20e833db662a44d7e5cc578e5a1d1d40693882100020cf46e50",
+        "wire_sha256": "902384a8bc6ad20e833db662a44d7e5cc578e5a1d1d40693882100020cf46e50",
+        "certified_utc": "2026-12-20T12:57:07Z",
+        "cert_hash": "9c2b24e5df65eb76055c4a9aeea476771f92c0eaee6a55c31668d6ae7b10fce6"
+      }
+    },
+    {
       "id": "quartic_sample_a",
       "file": "quartic_sample_a.pbench.gz",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v6/quartic_sample_a.pbench.gz",

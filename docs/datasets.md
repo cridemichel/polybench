@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **50** (20 gzip-compressed `.pbench.gz`, 30 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **110,701**
-- **Total Footprint:** **31.80 MB** on-wire / **45.30 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **50 / 50** shards certified (`cert_hash` verified)
+- **Total Shards:** **52** (20 gzip-compressed `.pbench.gz`, 32 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **110,708**
+- **Total Footprint:** **31.80 MB** on-wire / **45.31 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **52 / 52** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -31,7 +31,7 @@
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 5 | 40,960 | 4–12 | real | 9.35 MB / 14.35 MB | 5/5 | `graphics_bench`, `pareto_bench`, `soak` |
-| **Other** | 3 | 1,280 | — | — | — | — | — |
+| **Other** | 5 | 1,287 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -152,11 +152,13 @@
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (3 shards)
+### Other / Custom Shards (5 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | `dsp_root_music_cmplx_d32` | 256 | 32 | complex | 53b/256b | 13.05 / 5.6e+07 | `stratified` | 526.9 KB | CERTIFIED (`9891c76d49`, vieta `2.5e-31`) | 256 complex degree-32 Root-MUSIC array-processing polynomials (8 unit-circle signal roots + 24 interior noise roots). |
+| `poly_audit_reported_cases_d05` | 3 | 5 | real | 53b/320b | 2.00 / 1.0e+30 | `always_full` | 2.0 KB | CERTIFIED (`9c2b24e5df`, vieta `1.3e-33`) | 3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots. |
+| `quartic_audit_reported_cases` | 4 | 4 | real | 53b/320b | 1.0e+12 / 1.0e+30 | `always_full` | 2.2 KB | CERTIFIED (`5c8ad98164`, vieta `3.9e-33`) | 4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots. |
 | `robotics_ik_d16` | 512 | 16 | real | 53b/256b | 37.35 / 1.1e+12 | `stratified` | 472.9 KB | CERTIFIED (`41f94f312c`, vieta `1.6e-31`) | 512 degree-16 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 | `robotics_slam_d10` | 512 | 10 | real | 53b/256b | 9.27 / 2.6e+07 | `stratified` | 304.9 KB | CERTIFIED (`bcd6d232ea`, vieta `1.2e-31`) | 512 degree-10 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 
