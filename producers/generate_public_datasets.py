@@ -1300,9 +1300,11 @@ def _write_mp_root_shard(
     meta: Dict[str, Any],
     bits: int,
     producer: str,
+    is_complex: bool = False,
 ) -> Path:
     """Shared tail of the mpmath-oracle writers: DD106 roots, radii, Gautschi
-    condition numbers and exact real-root counts, then write the shard."""
+    condition numbers and exact real-root counts (real coefficients only),
+    then write the shard."""
     import mpmath as mp
 
     roots_dd: List[np.ndarray] = []
@@ -1349,11 +1351,11 @@ def _write_mp_root_shard(
         roots_dd_list=roots_dd,
         coeff_encoding=pb.NumericType.FP64,
         root_encoding=pb.NumericType.DD106,
-        is_complex_coeffs=False,
+        is_complex_coeffs=is_complex,
         coeff_exact_bits=53,
         oracle_bits=bits,
         case_names=list(case_names),
-        exact_nreal=nreal,
+        exact_nreal=None if is_complex else nreal,
         oracle_radii=radii,
         oracle_kappa=kappas,
     )
@@ -1594,7 +1596,8 @@ def _write_shard_audit(
 ) -> None:
     """Shard of square-free cases (mpmath.polyroots, Newton-polished, checked
     against an exact Sturm count) and closed-form cases (rational factors
-    with multiplicities)."""
+    with multiplicities).  Square-free cases may have complex coefficients:
+    then the whole shard is complex and the Sturm check is left out."""
     import mpmath as mp
 
     out_path = out_dir / f"{dataset_id}.pbench"
@@ -1605,9 +1608,19 @@ def _write_shard_audit(
     names: List[str] = []
     coeffs_list: List[np.ndarray] = []
     roots_list: List[List[Any]] = []
+    is_cpx = any(isinstance(x, complex) for _, c in sqfree for x in c)
+
+    def mp_exact(x: float) -> Any:
+        q = Fraction(float(x))
+        return mp.mpf(q.numerator) / q.denominator
+
     for name, c in sqfree:
-        cf = np.array([float(x) for x in c], dtype=np.float64)
-        cm = [mp.mpf(Fraction(float(x)).numerator) / Fraction(float(x)).denominator for x in cf]
+        if is_cpx:
+            cf = np.array([complex(x) for x in c], dtype=np.complex128)
+            cm = [mp.mpc(mp_exact(x.real), mp_exact(x.imag)) for x in cf]
+        else:
+            cf = np.array([float(x) for x in c], dtype=np.float64)
+            cm = [mp_exact(x) for x in cf]
         dcm = [k * cm[k] for k in range(1, len(cm))]
         zs = mp.polyroots(list(reversed(cm)), maxsteps=2000, extraprec=2 * bits)
         clean: List[Any] = []
@@ -1636,7 +1649,7 @@ def _write_shard_audit(
                 raise ValueError(f"{name}: residual {mp.nstr(abs(pz) / sz, 5)} above 2^-{bits - 16}")
             clean.append(z)
         n_cplx = sum(1 for z in clean if z.imag != 0)
-        if n_cplx % 2 or len(clean) - n_cplx != _exact_nreal_squarefree(cf):
+        if not is_cpx and (n_cplx % 2 or len(clean) - n_cplx != _exact_nreal_squarefree(cf)):
             raise ValueError(f"{name}: real-root count disagrees with the Sturm count")
         clean.sort(key=lambda z: (z.imag != 0, float(z.real), float(z.imag)))
         names.append(name)
@@ -1678,10 +1691,10 @@ def _write_shard_audit(
         if any(Fraction(float(x)) != x for x in c):
             raise ValueError(f"{name}: coefficients are not exact in binary64")
         names.append(name)
-        coeffs_list.append(np.array([float(x) for x in c], dtype=np.float64))
+        coeffs_list.append(np.array([float(x) for x in c], dtype=np.complex128 if is_cpx else np.float64))
         roots_list.append(zs2)
     _write_mp_root_shard(out_path, dataset_id, names, coeffs_list, roots_list, meta, bits,
-                         f"mpmath-polyroots-and-closed-form-{bits}bit")
+                         f"mpmath-polyroots-and-closed-form-{bits}bit", is_complex=is_cpx)
 
 
 def gen_v9_audit_reported_cases(out_dir: Path) -> None:
@@ -2021,6 +2034,168 @@ def gen_v9_audit_v3_pairs(out_dir: Path) -> None:
         )
 
 
+def gen_v9_audit_v4_cases(out_dir: Path) -> None:
+    """Polynomials from the fourth round of the same external audit
+    (datasets-v9), in five shards.
+
+    quartic_audit_v4_cases: 2^-65 x^4 + x^3 - x^2 + 512 x + 2^-100 (S4: two
+    negative real roots and a complex pair, where l3 of the LDLT step
+    cancels below its rounding) and a sample of its family
+    2^-k x^4 + x^3 - 2^j x^2 + 2^h x + 2^-l; reciprocal quartics
+    t x^4 + b x^3 + c x^2 + b x + t, t = m 2^-k (R52 and R53 among them);
+    sparse x^4 + 2^m x^3 + 2^-n; dyadic quartics with random signs and
+    exponents in [-115, 115], some middle coefficients zero.
+
+    quartic_cmplx_audit_v4_cases: C4 = x^4 + 2^-26 x^3 - 9/8 x^2 +
+    (2^-85 + 2^-p i) x + 2^-5 (p = 128 and 200), i times C4 with a real x
+    coefficient, a sample of the grid x^4 + s 2^-k x^3 - b x^2 +
+    (s' 2^-p + 2^-128 i) x + 2^-j, i times the LDLT grid of the same kit
+    (real after division by i), and i times S4.
+
+    gfx_audit_v4_fp32_d08: (4x - 1)(3x - 1)(8x - 3)(2x - 1)(8x - 5)(3x - 2)
+    (4x - 3)(8x - 9), eight simple roots, coefficients exact in binary32.
+
+    poly_audit_v4_cluster_d08 and _d10: x^2 (x - 1/2)^m, m = 6 and 8, and
+    the same plus 2^-128 or minus 2^-128 (no exact multiple root)."""
+    F = Fraction
+    # -- real quartics (ascending coefficients) --
+    sq4: List[Tuple[str, Sequence[float]]] = [("S4", [2.0 ** -100, 512.0, -1.0, 1.0, 2.0 ** -65])]
+    for k in (35, 50, 65, 80, 95, 110, 125, 140, 152):
+        for l_ in (10, 53, 90, 133):
+            for j in (-2, 0, 1):
+                for h in (0, 4, 10):
+                    if h + 2 <= 2 * j:
+                        continue
+                    sq4.append((f"S4_k{k}_l{l_}_j{j}_h{h}",
+                                [2.0 ** -l_, 2.0 ** h, -(2.0 ** j), 1.0, 2.0 ** -k]))
+    sq4.append(("R52", [2.0 ** -52, 1.0, -0.25, 1.0, 2.0 ** -52]))
+    sq4.append(("R53", [15.0 * 2.0 ** -54, 7.0, -1.75, 7.0, 15.0 * 2.0 ** -54]))
+    sq4.append(("R", [1.125 * 2.0 ** -53, 1.25, -1.5, 1.25, 1.125 * 2.0 ** -53]))
+    for k in (40, 52, 53, 60, 77):
+        for m in (1.0, 1.125, 1.875, 13.0):
+            t = m * 2.0 ** -k
+            for b in (1.0, 1.75, 7.0):
+                for c in (-1.75, -0.25, 1.0):
+                    sq4.append((f"recip_m{m}_k{k}_b{b}_c{c}", [t, b, c, b, t]))
+    for e3 in (20, 40, 60):
+        for e0 in (10, 35, 60):
+            sq4.append((f"sparse_x3_2p{e3}_2m{e0}", [2.0 ** -e0, 0.0, 0.0, 2.0 ** e3, 1.0]))
+    rng = np.random.default_rng(20261221)
+    a = np.ldexp(rng.choice([-1.0, 1.0], size=(32768, 5)), rng.integers(-115, 116, (32768, 5)))
+    a[::3, 2] = 0.0
+    a[::5, 1] = 0.0
+    a[::7, 3] = 0.0
+    for i in range(128):
+        sq4.append((f"dyadic_{i:03d}", [float(x) for x in a[i, ::-1]]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v4_cases",
+        sqfree=sq4,
+        closed=[],
+        meta={
+            "summary": f"{len(sq4)} quartics from the fourth round of an external audit: S4 = 2^-65 x^4 + x^3 - x^2 + 512 x + 2^-100 and 287 of its family, 183 reciprocal quartics t x^4 + b x^3 + c x^2 + b x + t, 9 sparse x^4 + 2^m x^3 + 2^-n and 128 dyadic quartics with exponents in [-115, 115]; 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "factor_refinement", "extreme_scaling", "vieta_reconstruction"],
+            "domain_tags": ["scaling"],
+            "tags": ["quartic", "real", "curated", "regression"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+    # -- complex quartics --
+    c4 = [2.0 ** -5, 2.0 ** -85, -1.125, 2.0 ** -26, 1.0]
+    sqc: List[Tuple[str, Sequence[complex]]] = []
+    for p_ in (128, 200):
+        sqc.append((f"C4i{p_}", [complex(c4[0]), complex(c4[1], 2.0 ** -p_), complex(c4[2]), complex(c4[3]), complex(c4[4])]))
+    sqc.append(("C4rot", [1j * x for x in c4]))
+    sqc.append(("S4_times_i", [1j * x for x in (2.0 ** -100, 512.0, -1.0, 1.0, 2.0 ** -65)]))
+    for k in (22, 26, 30):
+        for p_ in (59, 90, 128, 140):
+            for j in (5, 20):
+                for b in (0.75, 1.125, 2.0):
+                    for sg in (1.0, -1.0):
+                        sqc.append((f"imag128_k{k}_p{p_}_j{j}_b{b}_s{int(sg)}",
+                                    [complex(2.0 ** -j), complex(sg * 2.0 ** -p_, 2.0 ** -128), complex(-b),
+                                     complex(2.0 ** -k), complex(1.0)]))
+    for k in (22, 30):
+        for p_ in (59, 102, 140):
+            for j in (5, 25):
+                for b in (0.75, 1.5, 3.0):
+                    for sg, sg2 in ((1.0, 1.0), (-1.0, -1.0)):
+                        sqc.append((f"ldlt_times_i_k{k}_p{p_}_j{j}_b{b}_s{int(sg)}",
+                                    [1j * x for x in (2.0 ** -j, sg2 * 2.0 ** -p_, -b, sg * 2.0 ** -k, 1.0)]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_cmplx_audit_v4_cases",
+        sqfree=sqc,
+        closed=[],
+        meta={
+            "summary": f"{len(sqc)} complex quartics from the fourth round of an external audit: C4 = x^4 + 2^-26 x^3 - 9/8 x^2 + (2^-85 + 2^-p i) x + 2^-5 (p = 128, 200), i C4, i S4, 144 of the grid x^4 + s 2^-k x^3 - b x^2 + (s' 2^-p + 2^-128 i) x + 2^-j and 72 real LDLT-step quartics times i; 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["complex_near_biquadratic", "factor_refinement", "extreme_scaling"],
+            "domain_tags": ["complex_quartic", "scaling"],
+            "tags": ["quartic", "complex", "curated", "regression"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+    # -- FP32 graphics: eight simple roots, seven in [0, 1] --
+    f8 = [((F(-1), F(4)), 1), ((F(-1), F(3)), 1), ((F(-3), F(8)), 1), ((F(-1), F(2)), 1),
+          ((F(-5), F(8)), 1), ((F(-2), F(3)), 1), ((F(-3), F(4)), 1), ((F(-9), F(8)), 1)]
+    _write_shard_audit(
+        out_dir,
+        "gfx_audit_v4_fp32_d08",
+        sqfree=[],
+        closed=[("F8_eight_simple_roots", f8)],
+        meta={
+            "summary": "1 degree-8 polynomial from the fourth round of an external audit, for [0, 1] interval solvers: (4x - 1)(3x - 1)(8x - 3)(2x - 1)(8x - 5)(3x - 2)(4x - 3)(8x - 9), coefficients exact in binary32, seven simple roots in [0, 1] within the binary32 rounding of P; 320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["real_root_count", "fp32_precision_parity", "contact_detection"],
+            "domain_tags": ["contact_detection"],
+            "tags": ["graphics", "general_poly", "real", "curated", "regression", "fp32"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15},
+        },
+    )
+    # -- clusters at 1/2 next to a double root at 0 --
+    for m in (6, 8):
+        deg = m + 2
+        fac = [((F(0), F(1)), 2), ((F(-1, 2), F(1)), m)]
+        cq = [F(1)]
+        for f, mult in fac:
+            for _ in range(mult):
+                nxt = [F(0)] * (len(cq) + len(f) - 1)
+                for i, u in enumerate(cq):
+                    for j, v in enumerate(f):
+                        nxt[i + j] += u * v
+                cq = nxt
+        sqp = []
+        for sg, sname in ((1, "plus"), (-1, "minus")):
+            cp = [float(x) for x in cq]
+            cp[0] = sg * 2.0 ** -128
+            sqp.append((f"x2_half{m}_{sname}_2m128", cp))
+        _write_shard_audit(
+            out_dir,
+            f"poly_audit_v4_cluster_d{deg:02d}",
+            sqfree=sqp,
+            closed=[(f"x2_half{m}_exact", fac)],
+            meta={
+                "summary": f"3 degree-{deg} polynomials from the fourth round of an external audit: x^2 (x - 1/2)^{m} (a double root at 0 and a root of multiplicity {m} at 1/2) and the same plus or minus 2^-128, which has no multiple root; 320-bit oracle roots.",
+                "math_family": "audit_reported_cases",
+                "failure_modes_targeted": ["multiple_roots", "real_root_count"],
+                "domain_tags": ["multiplicity"],
+                "tags": ["general_poly", "real", "curated", "regression", "multiplicity"],
+                "multiplicity_max": m,
+                "recommended_for": ["targeted_debug"],
+                "sampling_policy": "always_full",
+                "default_gates": {"max_bwd_err": 5e-15},
+            },
+        )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -2048,7 +2223,8 @@ def main() -> int:
     gen_v9_audit_kit_cases(out)
     gen_v9_audit_v3_cases(out)
     gen_v9_audit_v3_pairs(out)
-    print(f"\nAll 67 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v4_cases(out)
+    print(f"\nAll 72 public benchmark shards generated successfully in {out}")
     return 0
 
 
