@@ -4037,6 +4037,74 @@
       }
     },
     {
+      "id": "poly_audit_v4_lost_roots",
+      "file": "poly_audit_v4_lost_roots.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v4_lost_roots.pbench",
+      "sha256": "943936e2cad505d34bb89a5deb1125cccf3d6478f82cf15e9df3cc9a4650354d",
+      "compression": "none",
+      "summary": "201 real polynomials of degree 6 to 40 on which an Ehrlich-Aberth solver returned one simple root twice and lost another: x^12 - 2x - 1 and 139 other trinomials x^n + a x^k + b, 60 dense polynomials with integer coefficients in [-3, 3], and (x^2 + 3)(x^2 - 1)(x^2 - 4); 320-bit mpmath oracle roots.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "lost_roots",
+        "ehrlich_aberth_convergence",
+        "real_root_count"
+      ],
+      "domain_tags": [],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        6,
+        40
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 0.1577638992445948,
+        "p95": 0.9828251978150481,
+        "max": 6.948462100525954
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 201,
+        "lanes": 201,
+        "steps": 1,
+        "size_bytes": 288456
+      },
+      "num_polys": 201,
+      "num_lanes": 201,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15,
+        "max_fwd_err": 1e-06
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 201,
+        "roots_verified": 4882,
+        "max_vieta_rel_err": 3.5812198745523736e-32,
+        "max_bwd_err_hp": 9.300487707114052e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "943936e2cad505d34bb89a5deb1125cccf3d6478f82cf15e9df3cc9a4650354d",
+        "wire_sha256": "943936e2cad505d34bb89a5deb1125cccf3d6478f82cf15e9df3cc9a4650354d",
+        "certified_utc": "2026-12-21T22:08:13Z",
+        "cert_hash": "2972847f42d8cd5f88374a41fcace58399d7f6619fca49e96de010e5918414fc"
+      }
+    },
+    {
       "id": "quartic_sample_a",
       "file": "quartic_sample_a.pbench.gz",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v6/quartic_sample_a.pbench.gz",
