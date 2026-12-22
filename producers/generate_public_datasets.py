@@ -1722,18 +1722,20 @@ def _write_shard_audit(
             elif len(f) == 2:
                 fr = [-fm[0] / fm[1]]
             elif len(f) > 3:
-                # binomial x^m + e, e = +-1: roots exp(i pi (2j + 1) / m) or
-                # exp(2 i pi j / m), with the real ones set exactly to +-1
+                # binomial x^m + a: roots |a|^(1/m) exp(i pi (2j + 1) / m) for
+                # a > 0 or |a|^(1/m) exp(2 i pi j / m) for a < 0, with the real
+                # ones set to +-|a|^(1/m)
                 m_ = len(f) - 1
-                if f[-1] != 1 or abs(f[0]) != 1 or any(x != 0 for x in f[1:-1]):
-                    raise ValueError(f"{name}: only x^m +- 1 factors of degree > 2 are supported")
+                if f[-1] != 1 or f[0] == 0 or any(x != 0 for x in f[1:-1]):
+                    raise ValueError(f"{name}: only x^m + a factors of degree > 2 are supported")
+                rho = mp.mpf(1) if abs(f[0]) == 1 else mp.root(abs(fm[0]), m_)  # |a|^(1/m)
                 fr = []
                 for j in range(m_):
                     num = 2 * j + 1 if f[0] > 0 else 2 * j      # angle = pi num / m
                     if (2 * num) % (2 * m_) == 0:
-                        fr.append(mp.mpf(1) if (num // m_) % 2 == 0 else mp.mpf(-1))
+                        fr.append(rho if (num // m_) % 2 == 0 else -rho)
                     else:
-                        fr.append(mp.expjpi(mp.mpf(num) / m_))
+                        fr.append(rho * mp.expjpi(mp.mpf(num) / m_))
             else:
                 disc = fm[1] * fm[1] - 4 * fm[2] * fm[0]
                 sq = mp.sqrt(disc) if disc >= 0 else mp.mpc(0, mp.sqrt(-disc))
@@ -2987,6 +2989,312 @@ def gen_v9_audit_v7_cases(out_dir: Path) -> None:
     )
 
 
+def _poly_trim(a: List[Fraction]) -> List[Fraction]:
+    while len(a) > 1 and a[-1] == 0:
+        a = a[:-1]
+    return a
+
+
+def _poly_divmod(a: List[Fraction], b: List[Fraction]) -> Tuple[List[Fraction], List[Fraction]]:
+    """Quotient and remainder of ascending rational polynomials."""
+    a, b = _poly_trim(list(a)), _poly_trim(list(b))
+    q = [Fraction(0)] * max(1, len(a) - len(b) + 1)
+    while len(a) >= len(b) and any(x != 0 for x in a):
+        t, s = a[-1] / b[-1], len(a) - len(b)
+        q[s] = t
+        for j, v in enumerate(b):
+            a[s + j] -= t * v
+        a = _poly_trim(a[:-1]) if len(a) > 1 else [Fraction(0)]
+    return _poly_trim(q), a
+
+
+def _poly_gcd(a: List[Fraction], b: List[Fraction]) -> List[Fraction]:
+    a, b = _poly_trim(list(a)), _poly_trim(list(b))
+    while any(x != 0 for x in b):
+        a, b = b, _poly_divmod(a, b)[1]
+    return [x / a[-1] for x in a]
+
+
+def _square_free_factors(c: Sequence[Fraction]) -> List[Tuple[List[Fraction], int]]:
+    """Yun's square-free factors of the ascending rational polynomial c, as
+    (factor, multiplicity) with monic factors, and the leading coefficient
+    as a constant factor.  Their product is c exactly."""
+    c = _poly_trim([Fraction(x) for x in c])
+    lc = c[-1]
+    f = [x / lc for x in c]
+    d = lambda p: _poly_trim([k * p[k] for k in range(1, len(p))] or [Fraction(0)])
+    sub = lambda p, q: _poly_trim([(p[k] if k < len(p) else 0) - (q[k] if k < len(q) else 0) for k in range(max(len(p), len(q)))])
+    g = _poly_gcd(f, d(f))
+    b, cc = _poly_divmod(f, g)[0], _poly_divmod(d(f), g)[0]
+    dd, i, out = sub(cc, d(b)), 1, [([lc], 1)]
+    while len(b) > 1:
+        a = _poly_gcd(b, dd)
+        if len(a) > 1:
+            out.append((a, i))
+        b, cc = _poly_divmod(b, a)[0], _poly_divmod(dd, a)[0]
+        dd, i = sub(cc, d(b)), i + 1
+    return out
+
+
+def gen_v9_audit_v8_cases(out_dir: Path) -> None:
+    """Polynomials of the eighth round of an external audit.
+
+    quartic_audit_v8_multiple_roots: quartics whose stored coefficients have
+    an exact multiple root.  (3x - 1)^2 (128x - 43)^2 gave no root from a
+    real-only path, (x - 1)^2 ((x - 1)^2 - 2^-42) gave 1 four times, and
+    x (x - 1) (x - 1 - 2^-20)^2 gave three equal roots.
+
+    poly_audit_v8_large_cubics_d03: x^3 + 2^k x^2 + 2^k x + 1 and its mirror.
+    From k = 168 the closed form of a batch solver overflowed and lost -1.
+
+    poly_audit_v8_close_roots_dNN, one shard per degree 5, 6, 8, 10, 15 and
+    16, with the families of the audit's grid that have that degree:
+    - a cluster (bx - 1)^m split by +-2^-k, x (bx - 1)^m + s 2^-k or
+      (bx - 1)^m (x^(m+2) + 2) + s 2^-k x^(m+1), with k < 50 m.  The sign
+      decides how many of the close roots are real;
+    - an exact double root 1/b beside the simple root (1 + 2^-k)/b, times
+      x^l + 2, and (bx - 1)^n, each exact and with the constant term moved
+      by one ulp either way.
+    The batch real-only solvers take one degree per shard.  On this grid a
+    real-only solver returned a wrong number of real roots for 449 of 1,923
+    polynomials of degree 5 to 32."""
+    F = Fraction
+
+    def lin(p: int, q: int, sh: int) -> Tuple[Fraction, Fraction]:              # p x - q 2^sh, ascending
+        return (-F(q) * F(2) ** sh, F(p))
+
+    quart: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    patterns: List[Tuple[str, List[Tuple[int, int, int]], Tuple[int, int] | None]] = [
+        ("Q384", [(3, 1, 2), (128, 43, 2)], None), ("t3_2_4_3", [(3, 2, 3), (4, 3, 1)], None),
+        ("t4_3_3_m2", [(4, 3, 3), (3, -2, 1)], None), ("q2_1", [(2, 1, 4)], None),
+        ("d1_d3", [(1, 1, 2), (1, 3, 2)], None), ("d1_dm3", [(1, 1, 2), (1, -3, 2)], None),
+        ("d1_x2p1", [(1, 1, 2)], (0, 1)), ("d3_2_x2m2xp5", [(3, 2, 2)], (-2, 5)),
+        ("d5_3_s4_s7m2", [(5, 3, 2), (1, 4, 1), (7, -2, 1)], None), ("d7_5_s0_s3_4", [(7, 5, 2), (1, 0, 1), (3, 4, 1)], None),
+        ("d0_d3_1", [(1, 0, 2), (3, 1, 2)], None), ("t1_s0", [(1, 1, 3), (1, 0, 1)], None),
+    ]
+    for sh in (0, -250, -40, 40, 250):
+        for nm, fac, quad in patterns:
+            fs: List[Tuple[Sequence[Fraction], int]] = [(lin(p, q, sh), m) for p, q, m in fac]
+            if quad:
+                fs.append(((F(quad[1]) * F(2) ** (2 * sh), F(quad[0]) * F(2) ** sh, F(1)), 1))
+            quart.append((f"{nm}_sh{sh}", fs))
+    for k in range(6, 26):
+        h = F(1, 2 ** k)
+        for s in (1, -1):
+            sg = "p" if s > 0 else "m"
+            quart.append((f"Q{k}{sg}", [((F(-s), F(1)), 2), ((F(-s) - h, F(1)), 1), ((F(-s) + h, F(1)), 1)]))
+            quart.append((f"C{k}{sg}", [((F(0), F(1)), 1), ((F(-s), F(1)), 1), ((-s * (1 + h), F(1)), 2)]))
+    reported = [  # descending coefficients with an exact multiple root and a wrong real-root count
+        "0x1.0000000000000p+0 -0x1.0000005000000p+2 0x1.800000f000002p+2 -0x1.000000f000004p+2 0x1.0000014000008p+0",
+        "0x1.2c20000000000p+11 -0x1.56fffffaa4000p+10 0x1.25fffff6d0000p+8 -0x1.bfffffeb00000p+4 0x1.ffffffe000000p-1",
+        "0x1.2c20000000000p+11 -0x1.5700000000000p+10 0x1.25ff3c0000000p+8 -0x1.bffc800000000p+4 0x1.fff8000000000p-1",
+        "0x1.2c20000000000p+11 -0x1.5700000000000p+10 0x1.25fff3c000000p+8 -0x1.bfffc80000000p+4 0x1.ffff800000000p-1",
+        "0x1.2c20000000000p+11 -0x1.570000055c000p+10 0x1.2600000930000p+8 -0x1.c000001500000p+4 0x1.0000001000000p+0",
+        "0x1.2c20000000000p+11 -0x1.570002ae00000p+10 0x1.2600049800031p+8 -0x1.c0000a80000e0p+4 0x1.0000080000100p+0",
+        "0x1.2c20000000000p+11 -0x1.570006b300000p+10 0x1.26000b7c00188p+8 -0x1.c0001a4000700p+4 0x1.0000140000800p+0",
+        "0x1.2c20000000000p+11 -0x1.5700080a00000p+10 0x1.26000dc80021bp+8 -0x1.c0001f80009a0p+4 0x1.0000180000b00p+0",
+        "0x1.2c20000000000p+11 -0x1.57000ab800000p+10 0x1.2600126000310p+8 -0x1.c0002a0000e00p+4 0x1.0000200001000p+0",
+        "0x1.2c20000000000p+11 -0x1.57000ab800000p+10 0x1.26001260003d4p+8 -0x1.c0002a0001180p+4 0x1.0000200001400p+0",
+        "0x1.2c20000000000p+11 -0x1.57000d6600000p+10 0x1.260016f800620p+8 -0x1.c000348001c00p+4 0x1.0000280002000p+0",
+        "0x1.2c20000000000p+11 -0x1.5700101400000p+10 0x1.26001b900086cp+8 -0x1.c0003f0002680p+4 0x1.0000300002c00p+0",
+        "0x1.2c20000000000p+11 -0x1.5700202800000p+10 0x1.26003720021b0p+8 -0x1.c0007e0009a00p+4 0x1.000060000b000p+0",
+        "0x1.2c20000000000p+11 -0x1.57002ae000000p+10 0x1.2600498003100p+8 -0x1.c000a8000e000p+4 0x1.0000800010000p+0",
+        "0x1.2c20000000000p+11 -0x1.5700405000000p+10 0x1.26006e40086c0p+8 -0x1.c000fc0026800p+4 0x1.0000c0002c000p+0",
+        "0x1.2c20000000000p+11 -0x1.570055c000000p+10 0x1.260093000c400p+8 -0x1.c001500038000p+4 0x1.0001000040000p+0",
+        "0x1.2c20000000000p+11 -0x1.570055c000000p+10 0x1.260093000f500p+8 -0x1.c001500046000p+4 0x1.0001000050000p+0",
+        "0x1.2c20000000000p+11 -0x1.5702ae0000000p+10 0x1.2604980310000p+8 -0x1.c00a800e00000p+4 0x1.0008001000000p+0",
+        "0x1.2c20000000000p+11 -0x1.57055c0000000p+10 0x1.2609300c40000p+8 -0x1.c015003800000p+4 0x1.0010004000000p+0",
+        "0x1.2c20000000000p+11 -0x1.5710140000000p+10 0x1.261b9086c0000p+8 -0x1.c03f026805400p+4 0x1.003002c00c001p+0",
+        "0x1.2c20000000000p+11 -0x1.5715700000000p+10 0x1.2624c0c400000p+8 -0x1.c054038000000p+4 0x1.0040040000000p+0",
+        "0x1.2c20000000000p+11 -0x1.5857000000000p+10 0x1.284cf50000000p+8 -0x1.c54460e000000p+4 0x1.0405020000000p+0",
+        "0x1.2c20000000000p+11 -0x1.59ae000000000p+10 0x1.2a9bd40000000p+8 -0x1.ca91870000000p+4 0x1.0814100000000p+0",
+        "0x1.4400000000000p+6 -0x1.afca000000000p+6 0x1.af93ee0000000p+5 -0x1.7f6fd00c00000p+3 0x1.feff804000000p-1",
+        "0x1.4400000000000p+6 -0x1.afe5000000000p+6 0x1.afc9fb8000000p+5 -0x1.7fb7f40180000p+3 0x1.ff7fe00800000p-1",
+        "0x1.4400000000000p+6 -0x1.affffff280000p+6 0x1.afffffe500000p+5 -0x1.7fffffdc00000p+3 0x1.ffffffc000000p-1",
+        "0x1.4400000000000p+6 -0x1.b000000000000p+6 0x1.affee00000000p+5 -0x1.7ffd000000000p+3 0x1.fff8000000000p-1",
+        "0x1.4400000000000p+6 -0x1.b000000000000p+6 0x1.afffb80000000p+5 -0x1.7fff400000000p+3 0x1.fffe000000000p-1",
+        "0x1.4400000000000p+6 -0x1.b00001b000000p+6 0x1.b000036000012p+5 -0x1.8000048000030p+3 0x1.0000040000040p+0",
+        "0x1.4400000000000p+6 -0x1.b000036000000p+6 0x1.b00006c000048p+5 -0x1.80000900000c0p+3 0x1.0000080000100p+0",
+        "0x1.4400000000000p+6 -0x1.b000036000000p+6 0x1.b00006c00005ap+5 -0x1.80000900000f0p+3 0x1.0000080000140p+0",
+        "0x1.4400000000000p+6 -0x1.b000043800000p+6 0x1.b000087000090p+5 -0x1.80000b4000180p+3 0x1.00000a0000200p+0",
+        "0x1.4400000000000p+6 -0x1.b000051000000p+6 0x1.b0000a20000c6p+5 -0x1.80000d8000210p+3 0x1.00000c00002c0p+0",
+        "0x1.4400000000000p+6 -0x1.b00006c000000p+6 0x1.b0000d8000120p+5 -0x1.8000120000300p+3 0x1.0000100000400p+0",
+        "0x1.4400000000000p+6 -0x1.b000087000000p+6 0x1.b00010e000240p+5 -0x1.8000168000600p+3 0x1.0000140000800p+0",
+        "0x1.4400000000000p+6 -0x1.b0000a2000000p+6 0x1.b000144000318p+5 -0x1.80001b0000840p+3 0x1.0000180000b00p+0",
+        "0x1.4400000000000p+6 -0x1.b0000d8000000p+6 0x1.b0001b0000480p+5 -0x1.8000240000c00p+3 0x1.0000200001000p+0",
+        "0x1.4400000000000p+6 -0x1.b0001b0000000p+6 0x1.b000360001680p+5 -0x1.8000480003c00p+3 0x1.0000400005000p+0",
+        "0x1.4400000000000p+6 -0x1.b000288000000p+6 0x1.b000510003180p+5 -0x1.80006c0008400p+3 0x1.000060000b000p+0",
+        "0x1.4400000000000p+6 -0x1.b000438000000p+6 0x1.b000870009000p+5 -0x1.8000b40018000p+3 0x1.0000a00020000p+0",
+        "0x1.4400000000000p+6 -0x1.b000510000000p+6 0x1.b000a2000c600p+5 -0x1.8000d80021000p+3 0x1.0000c0002c000p+0",
+        "0x1.4400000000000p+6 -0x1.b0006c0000000p+6 0x1.b000d80012000p+5 -0x1.8001200030000p+3 0x1.0001000040000p+0",
+        "0x1.4400000000000p+6 -0x1.b0006c0000000p+6 0x1.b000d80016800p+5 -0x1.800120003c000p+3 0x1.0001000050000p+0",
+        "0x1.4400000000000p+6 -0x1.b000870000000p+6 0x1.b0010e0024000p+5 -0x1.8001680060000p+3 0x1.0001400080000p+0",
+        "0x1.4400000000000p+6 -0x1.b000d80000000p+6 0x1.b001b00048000p+5 -0x1.80024000c0000p+3 0x1.0002000100000p+0",
+        "0x1.4400000000000p+6 -0x1.b001b00000000p+6 0x1.b003600120000p+5 -0x1.8004800300000p+3 0x1.0004000400000p+0",
+        "0x1.4400000000000p+6 -0x1.b003600000000p+6 0x1.b006c00480000p+5 -0x1.8009000c00000p+3 0x1.0008001000000p+0",
+        "0x1.4400000000000p+6 -0x1.b006c00000000p+6 0x1.b00d801200000p+5 -0x1.8012003000000p+3 0x1.0010004000000p+0",
+        "0x1.4400000000000p+6 -0x1.b014400000000p+6 0x1.b02880c600000p+5 -0x1.8036021004800p+3 0x1.003002c00c001p+0",
+        "0x1.4400000000000p+6 -0x1.b01b000000000p+6 0x1.b036012000000p+5 -0x1.8048030000000p+3 0x1.0040040000000p+0",
+        "0x1.4400000000000p+6 -0x1.b036000000000p+6 0x1.b06c048000000p+5 -0x1.80900c0000000p+3 0x1.0080100000000p+0",
+        "0x1.4400000000000p+6 -0x1.b06c000000000p+6 0x1.b0d8120000000p+5 -0x1.8120300000000p+3 0x1.0100400000000p+0",
+        "0x1.4400000000000p+6 -0x1.b0d8000000000p+6 0x1.b1b05a0000000p+5 -0x1.8240f01800000p+3 0x1.0201404000000p+0",
+        "0x1.4400000000000p+6 -0x1.b10e000000000p+6 0x1.b21c900000000p+5 -0x1.82d1803000000p+3 0x1.0282008000000p+0",
+        "0x1.4400000000000p+6 -0x1.b1b0000000000p+6 0x1.b361200000000p+5 -0x1.8483000000000p+3 0x1.0404000000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f6d4bd8c00000p+21 0x1.ddb4611380000p+15 -0x1.93684d8ca0000p+8 0x1.feff804000000p-1",
+        "0x1.8cf57c4000000p+26 -0x1.f7139ff823b18p+21 0x1.de2bfff10ea00p+15 -0x1.93ffffed10000p+8 0x1.ffffffe000000p-1",
+        "0x1.8cf57c4000000p+26 -0x1.f713a00000000p+21 0x1.de2bb04e00000p+15 -0x1.93ff360000000p+8 0x1.fffe000000000p-1",
+        "0x1.8cf57c4000000p+26 -0x1.f713c74d88800p+21 0x1.de2c4ab6e27d9p+15 -0x1.94005eb006500p+8 0x1.0000500008000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f7149b89d0000p+21 0x1.de2dde2c4fb20p+15 -0x1.94025e00ca000p+8 0x1.0002000100000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f7178e2740000p+21 0x1.de3378b4fb200p+15 -0x1.9409780ca0000p+8 0x1.0008001000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f71b7c4e80000p+21 0x1.de3af173ec800p+15 -0x1.9412f03280000p+8 0x1.0010004000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f723589d00000p+21 0x1.de49e30fb2000p+15 -0x1.9425e0ca00000p+8 0x1.0020010000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f72b34eb80000p+21 0x1.de58d4fb29800p+15 -0x1.9438d22b84bc0p+8 0x1.003002c00c001p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f752827400000p+21 0x1.dea38ffb20000p+15 -0x1.94978ca000000p+8 0x1.0080100000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f80f29d000000p+21 0x1.e00a7bb200000p+15 -0x1.965eca0000000p+8 0x1.0201000000000p+0",
+        "0x1.8cf57c4000000p+26 -0x1.f90ab3a000000p+21 0x1.e1e9e67a00000p+15 -0x1.98bff2ca00000p+8 0x1.0405020000000p+0",
+        "0x1.c988000000000p+13 -0x1.4c6cd00000000p+12 0x1.6a4a438000000p+9 -0x1.5ef7505800000p+5 0x1.fdfe020000000p-1",
+        "0x1.c988000000000p+13 -0x1.4cbffff59a000p+12 0x1.6affffe950000p+9 -0x1.5fffffdf00000p+5 0x1.ffffffc000000p-1",
+        "0x1.c988000000000p+13 -0x1.4cc0000000000p+12 0x1.6affc38000000p+9 -0x1.5fff500000000p+5 0x1.fffe000000000p-1",
+        "0x1.c988000000000p+13 -0x1.4cc0000000000p+12 0x1.6afff0e000000p+9 -0x1.5fffd40000000p+5 0x1.ffff800000000p-1",
+        "0x1.c988000000000p+13 -0x1.4cc0000533000p+12 0x1.6b00000b58000p+9 -0x1.6000001080000p+5 0x1.0000001000000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0000a66000p+12 0x1.6b000016b0000p+9 -0x1.6000002100000p+5 0x1.0000002000000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0033fe0000p+12 0x1.6b00071700079p+9 -0x1.60000a5000160p+5 0x1.00000a0000200p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0053300000p+12 0x1.6b000b58000f2p+9 -0x1.60001080002c0p+5 0x1.0000100000400p+0",
+        "0x1.c988000000000p+13 -0x1.4cc014cc00000p+12 0x1.6b002d6000f20p+9 -0x1.6000420002c00p+5 0x1.0000400004000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc014cc00000p+12 0x1.6b002d60012e8p+9 -0x1.6000420003700p+5 0x1.0000400005000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc019ff00000p+12 0x1.6b0038b801e40p+9 -0x1.6000528005800p+5 0x1.0000500008000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc01f3200000p+12 0x1.6b00441002998p+9 -0x1.6000630007900p+5 0x1.000060000b000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0299800000p+12 0x1.6b005ac003c80p+9 -0x1.600084000b000p+5 0x1.0000800010000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0299800000p+12 0x1.6b005ac004ba0p+9 -0x1.600084000dc00p+5 0x1.0000800014000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc03e6400000p+12 0x1.6b0088200a660p+9 -0x1.6000c6001e400p+5 0x1.0000c0002c000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc0533000000p+12 0x1.6b00b58012e80p+9 -0x1.6001080037000p+5 0x1.0001000050000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc14cc000000p+12 0x1.6b02d600f2000p+9 -0x1.60042002c0000p+5 0x1.0004000400000p+0",
+        "0x1.c988000000000p+13 -0x1.4cc5330000000p+12 0x1.6b0b580f20000p+9 -0x1.6010802c00000p+5 0x1.0010004000000p+0",
+        "0x1.c988000000000p+13 -0x1.4cca660000000p+12 0x1.6b16b03c80000p+9 -0x1.602100b000000p+5 0x1.0020010000000p+0",
+        "0x1.c988000000000p+13 -0x1.4ccf990000000p+12 0x1.6b2208a660000p+9 -0x1.603181e404200p+5 0x1.003002c00c001p+0",
+        "0x1.c988000000000p+13 -0x1.4cd4cc0000000p+12 0x1.6b2d60f200000p+9 -0x1.604202c000000p+5 0x1.0040040000000p+0",
+        "0x1.c988000000000p+13 -0x1.4ce9980000000p+12 0x1.6b5ac3c800000p+9 -0x1.60840b0000000p+5 0x1.0080100000000p+0",
+        "0x1.c988000000000p+13 -0x1.4d66600000000p+12 0x1.6c6b3c8000000p+9 -0x1.6210b00000000p+5 0x1.0201000000000p+0",
+        "0x1.c988000000000p+13 -0x1.4d66600000000p+12 0x1.6c6b4ba000000p+9 -0x1.6210dc1600000p+5 0x1.0201404000000p+0",
+        "0x1.c988000000000p+13 -0x1.4f59800000000p+12 0x1.70b0ba0000000p+9 -0x1.684dc58000000p+5 0x1.0814100000000p+0",
+    ]
+    for i, line in enumerate(reported):
+        c = [F(float.fromhex(t)) for t in reversed(line.split())]
+        fs = _square_free_factors(c)
+        quart.append((f"reported_{i:03d}", [(tuple(f), m) for f, m in fs]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v8_multiple_roots",
+        sqfree=[],
+        closed=quart,
+        meta={
+            "summary": f"{len(quart)} real quartics with an exact multiple root in the stored coefficients: double, triple and quadruple roots, two double roots such as (3x - 1)^2 (128x - 43)^2, and a double root beside simple roots 2^-k away, scaled by 2^+-40 and 2^+-250; {len(reported)} of them returned a wrong number of real roots.  320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 4,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    cub: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for k in range(150, 301):
+        for s in (1, -1):                                                        # (x + s) (x^2 + s (2^k - 1) x + 1)
+            cub.append((f"C{k}{'p' if s > 0 else 'm'}", [((F(s), F(1)), 1), ((F(1), F(s * (2 ** k - 1)), F(1)), 1)]))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v8_large_cubics_d03",
+        sqfree=[],
+        closed=cub,
+        bits=1280,
+        meta={
+            "summary": f"{len(cub)} real cubics x^3 + 2^k x^2 + 2^k x + 1 and x^3 - 2^k x^2 + 2^k x - 1, k from 150 to 300: three real roots of sizes 2^k, 1 and 2^-k.  A batch solver lost the root -1 from k = 168.  1280-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["lost_roots", "extreme_scaling", "real_root_count"],
+            "domain_tags": ["scaling"],
+            "tags": ["general_poly", "real", "curated", "regression", "scaling"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    def mul(a: Sequence[int], b: Sequence[int]) -> List[int]:                   # ascending integer polynomials
+        z = [0] * (len(a) + len(b) - 1)
+        for i, u in enumerate(a):
+            for j, v in enumerate(b):
+                z[i + j] += u * v
+        return z
+
+    def power(a: Sequence[int], n: int) -> List[int]:
+        z = [1]
+        for _ in range(n):
+            z = mul(z, a)
+        return z
+
+    near: Dict[int, List[Tuple[str, Sequence[float]]]] = {}
+    exact: Dict[int, List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]]] = {}
+    for m in range(2, 10):
+        for b in (1, 3, 7):
+            p = power([-1, b], m)
+            for l in (1, m + 2):
+                if l == 1 and m < 4:
+                    continue
+                q = mul(p, [0, 1] if l == 1 else [2] + [0] * (l - 1) + [1])
+                j = 0 if l == 1 else m + 1                                       # the zero coefficient moved
+                assert q[j] == 0 and max(map(abs, q)) < 2 ** 53
+                for k in (32, 40, 52, 60, 74, 90, 100, 120, 150, 180, 200, 260, 350):
+                    if k >= 50 * m:                                              # pairs with |Im| near 2^(-k/m):
+                        continue                                                 # the certification reads <= 1e-20 as real
+                    for s in (-1, 1):
+                        z = [float(x) for x in q]
+                        z[j] = s * 2.0 ** -k
+                        near.setdefault(len(z) - 1, []).append((f"split_m{m}b{b}l{l}k{k}s{s}", z))
+    for l in (2, 3, 5, 8, 12):
+        for b in (1, 3, 5):
+            for k in (6, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 30, 34, 40):
+                y = mul(mul(power([-1, b], 2), [-(2 ** k) - 1, b * 2 ** k]), [2] + [0] * (l - 1) + [1])
+                assert max(map(abs, y)) < 2 ** 53
+                exact.setdefault(l + 3, []).append((f"double_b{b}l{l}k{k}", [((F(-1), F(b)), 2), ((F(-(2 ** k) - 1), F(b * 2 ** k)), 1), (tuple([F(2)] + [F(0)] * (l - 1) + [F(1)]), 1)]))
+                for s in (-1, 1):
+                    z = [float(x) for x in y]
+                    z[0] = float(np.nextafter(z[0], np.inf * s))
+                    near.setdefault(l + 3, []).append((f"adjacent_b{b}l{l}k{k}s{s}", z))
+    for n in (5, 6, 7, 8, 9, 10, 12, 16, 20, 24, 32):
+        for b in (1, 2):
+            p = power([-1, b], n)
+            assert max(map(abs, p)) < 2 ** 53
+            exact.setdefault(n, []).append((f"binomial_n{n}b{b}", [((F(-1), F(b)), n)]))
+            for s in (-1, 1):
+                z = [float(x) for x in p]
+                z[0] = float(np.nextafter(z[0], np.inf * s))
+                near.setdefault(n, []).append((f"binomial_n{n}b{b}s{s}", z))
+    for d in (5, 6, 8, 10, 15, 16):
+        nd, ed = near.get(d, []), exact.get(d, [])
+        fam = sorted({name.split("_")[0] for name, _ in nd} | {name.split("_")[0] for name, _ in ed})
+        _write_shard_audit(
+            out_dir,
+            f"poly_audit_v8_close_roots_d{d:02d}",
+            sqfree=nd,
+            closed=ed,
+            bits=640,
+            newton_polygon=True,
+            meta={
+                "summary": f"{len(nd) + len(ed)} real polynomials of degree {d} with close roots ({', '.join(fam)}): a cluster (bx - 1)^m split by +-2^-k, an exact double root beside a simple root 2^-k/b away, or (bx - 1)^n, exact or with the constant term moved by one ulp.  The sign or the ulp decides how many close roots are real.  640-bit oracle roots: closed form, or with an exact Sturm count.",
+                "math_family": "audit_reported_cases",
+                "failure_modes_targeted": ["root_clusters", "multiple_roots", "real_root_count", "root_separation"],
+                "domain_tags": ["multiplicity", "clusters"],
+                "tags": ["general_poly", "real", "curated", "regression", "multiplicity", "clusters"],
+                "multiplicity_max": d if ed and any(name.startswith("binomial") for name, _ in ed) else (2 if ed else 1),
+                "recommended_for": ["pr_gate", "targeted_debug"],
+                "sampling_policy": "always_full",
+                "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2, "min_nreal_match_rate": 1.0},
+            },
+        )
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -3019,7 +3327,8 @@ def main() -> int:
     gen_v9_audit_v5_cases(out)
     gen_v9_audit_v6_cases(out)
     gen_v9_audit_v7_cases(out)
-    print(f"\nAll 86 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v8_cases(out)
+    print(f"\nAll 94 public benchmark shards generated successfully in {out}")
     return 0
 
 
