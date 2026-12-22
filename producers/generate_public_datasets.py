@@ -2284,6 +2284,93 @@ def gen_v9_audit_v4_lost_roots(out_dir: Path) -> None:
     )
 
 
+def gen_v9_audit_v5_cases(out_dir: Path) -> None:
+    """Exact multiple roots on which a solver lost another root (datasets-v9).
+
+    poly_audit_v5_multiplicity: prod (x - a / 4)^m with two or three rational
+    roots, m up to 8, and coefficients exact in binary64.  From automatic
+    starting points an Ehrlich-Aberth solver put m + 1 approximations about a
+    root of multiplicity m and missed another root: about a root of
+    multiplicity m the mean pull on q approximations is m - (q - 1) / 2, so one
+    in excess does not leave.  The residual of every value was small.
+
+    quartic_audit_v5_zero_root: l x (x - r) (x - q)^2, l = 1 and 3.  With a zero
+    root the solver deflated a cubic, and the rounded discriminant of the
+    remaining quadratic made the double root a conjugate pair."""
+    products = [  # numerators a over 4 and multiplicities m
+        "1^2 -4^8 3^3", "1^2 -2^8 3^3", "1^2 -1^8 3^3", "1^3 -4^8 3^3", "1^3 -3^8 3^3", "1^3 -2^8 -6^1",
+        "1^3 -1^8 3^3", "1^3 -1^8 6^1", "1^4 -1^8", "1^4 -1^8 -6^1", "1^4 3^8 -6^1", "1^5 -3^8 6^1", "1^5 -1^8 -3^3",
+        "1^5 4^8 -3^1", "1^6 -4^6 3^1", "1^6 -3^8 6^1", "1^7 -4^8 6^1", "1^7 -1^6 -3^1", "1^7 -1^8 3^1",
+        "1^7 4^4 -3^1", "1^8 -2^6 3^1", "1^8 -2^8 3^1", "1^8 -1^6 -6^3", "1^8 5^8 -3^1", "2^2 -4^8 6^3",
+        "2^2 -2^8 3^3", "2^2 -2^8 6^3", "2^3 -3^8 3^1", "2^3 -2^8 6^3", "2^3 -1^6 6^3", "2^3 -1^8 3^3",
+        "2^3 3^8 -3^1", "2^4 -2^6 -3^3", "2^4 -2^8", "2^4 -1^8 3^3", "2^4 4^8 -6^1", "2^4 5^8 -3^1", "2^5 -1^8",
+        "2^5 5^8 -6^3", "2^6 -4^6", "2^6 -3^8", "2^6 -2^8 -3^3", "2^6 -1^8 -6^3", "2^6 -1^8 3^1", "2^6 -1^8 3^3",
+        "2^6 -1^8 6^1", "2^6 -1^8 6^3", "2^7 -4^8 -3^3", "2^7 -4^8 3^1", "2^7 -3^6 -6^3", "2^7 -2^6 -6^1",
+        "2^7 -2^6 -3^1", "2^7 -2^8 -3^1", "2^7 -2^8 6^1", "2^7 4^8 -3^1", "2^7 5^8 -3^1", "2^8 -4^2 -3^3",
+        "2^8 -4^6 6^1", "2^8 -3^4 -6^3", "2^8 -3^6 -6^3", "2^8 -3^6 6^1", "2^8 -2^6 -6^3", "2^8 -2^6 -3^1",
+        "2^8 -2^8 -6^1", "2^8 -2^8 -3^1", "2^8 -1^4 -3^3", "2^8 -1^6 -3^3", "2^8 -1^8 3^1", "2^8 -1^8 6^1",
+        "3^2 -2^8 6^3", "3^4 -4^8", "3^4 -1^6 6^3", "3^4 4^8 -3^1", "3^5 -4^8 -6^1", "3^5 -1^6 6^1", "3^5 4^6 -3^1",
+        "3^5 5^8 -6^1", "3^6 -4^6 -3^1", "3^6 -2^8 6^3", "3^6 -1^6 6^1", "3^6 4^6 -6^3", "3^6 4^6 -3^1",
+        "3^6 4^8 -3^3", "3^6 5^6 -3^1", "3^7 -4^4 -3^3", "3^7 -3^6 -6^1", "3^7 -3^8", "3^7 1^6 -3^1", "3^7 2^6 -6^3",
+        "3^7 4^4 -6^1", "3^7 4^6 -3^3", "3^7 5^4 -3^1", "3^7 5^6 -6^3", "3^7 5^8 -6^1", "3^8 -4^4 -3^3",
+        "3^8 -4^6 -3^1", "3^8 -4^6 6^3", "3^8 -4^8 -6^1", "3^8 -4^8 -3^1", "3^8 -4^8 6^1", "3^8 -2^6 -3^1",
+        "3^8 -2^8", "3^8 -1^6", "3^8 -1^8 -6^1", "3^8 1^4 -6^1", "3^8 4^6 -3^3",
+    ]
+    closed: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for line in products:
+        fac = []
+        for term in line.split():
+            a, m = (int(t) for t in term.split("^"))
+            fac.append(((Fraction(-a, 4), Fraction(1)), m))
+        deg = sum(m for _, m in fac)
+        name = "_".join(t.replace("^", "e") for t in line.split())
+        closed.append((f"d{deg}_{name}", fac))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v5_multiplicity",
+        sqfree=[],
+        closed=closed,
+        meta={
+            "summary": f"{len(closed)} real polynomials of degree 12 to 18 with two or three rational roots of multiplicity up to 8 and exact binary64 coefficients, such as (x - 3/4)^8 (x + 1/2)^8, on which an Ehrlich-Aberth solver put m + 1 approximations about a root of multiplicity m and missed another root; 320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["lost_roots", "ehrlich_aberth_convergence", "multiple_roots"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["general_poly", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 8,
+            "recommended_for": ["targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2},
+        },
+    )
+
+    F = Fraction
+    quartics: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for lead in (1, 3):
+        for r in range(-9, 10):
+            for q in range(-9, 10):
+                if r == 0 or q == 0 or r == q:
+                    continue
+                fac = [((F(0), F(lead)), 1), ((F(-r, 4), F(1)), 1), ((F(-q, 4), F(1)), 2)]
+                quartics.append((f"l{lead}_r{r}_q{q}", fac))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v5_zero_root",
+        sqfree=[],
+        closed=quartics,
+        meta={
+            "summary": f"{len(quartics)} quartics l x (x - r/4) (x - q/4)^2, l = 1 and 3, r and q from -9 to 9: four real roots, one of them zero and one double, such as x (x + 1) (x - 1)^2, whose double root a real-root solver lost on 116 of 578; 320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["zero_roots", "multiple_roots", "real_root_count"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -2313,6 +2400,7 @@ def main() -> int:
     gen_v9_audit_v3_pairs(out)
     gen_v9_audit_v4_cases(out)
     gen_v9_audit_v4_lost_roots(out)
+    gen_v9_audit_v5_cases(out)
     print(f"\nAll 73 public benchmark shards generated successfully in {out}")
     return 0
 
