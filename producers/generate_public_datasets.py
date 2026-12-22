@@ -1333,7 +1333,12 @@ def _write_mp_root_shard(
             for k in range(deg - 1, 0, -1):
                 dp = dp * z + k * cf[k]
             den = max(1.0, abs(z)) * abs(dp)
-            kap.append(1e30 if den <= 0 else min(1e30, s_ / den))
+            if not (np.isfinite(s_) and np.isfinite(den)):      # |z|^deg beyond binary64
+                az_ = mp.mpf(abs(z))
+                s_ = sum(mp.mpf(abs(cf[k])) * az_ ** k for k in range(deg + 1))
+                dp_ = sum(k * mp.mpc(cf[k]) * mp.mpc(z) ** (k - 1) for k in range(1, deg + 1))
+                den = max(mp.mpf(1), az_) * abs(dp_)
+            kap.append(1e30 if den <= 0 else float(min(1e30, s_ / den)))
         kappas.append(np.array(kap))
         roots_dd.append(dd)
         nreal.append(sum(1 for i in range(len(zs)) if dd[i, 2] == 0.0 and dd[i, 3] == 0.0))
@@ -1585,6 +1590,46 @@ def gen_v9_quartic_multiplicity_ulp_perturbed(out_dir: Path) -> None:
     )
 
 
+def _aberth_newton_polygon(cm: Sequence[Any], mp: Any) -> List[Any]:
+    """All roots of sum cm[k] x^k at the working precision, by the
+    Ehrlich-Aberth iteration from the radii of the Newton polygon:
+    mpmath.polyroots starts all of them at modulus about one, too far away
+    when the roots span hundreds of binary orders."""
+    n = len(cm) - 1
+    lg = [mp.log(abs(c), 2) if c != 0 else None for c in cm]
+    idx = [k for k in range(n + 1) if lg[k] is not None]
+    if idx[0] != 0 or idx[-1] != n:
+        raise ValueError("zero end coefficient")
+    hull: List[int] = []
+    for k in idx:
+        while len(hull) >= 2:
+            i, j = hull[-2], hull[-1]
+            if (lg[j] - lg[i]) * (k - i) <= (lg[k] - lg[i]) * (j - i):
+                hull.pop()
+            else:
+                break
+        hull.append(k)
+    z: List[Any] = []
+    for i, j in zip(hull, hull[1:]):
+        r = mp.mpf(2) ** ((lg[i] - lg[j]) / (j - i))
+        z += [r * mp.expjpi(2 * mp.mpf(t) / (j - i) + mp.mpf(3) / 7) for t in range(j - i)]
+    for _ in range(4000):
+        worst = mp.mpf(0)
+        for j in range(n):
+            p, d = mp.mpc(0), mp.mpc(0)
+            for k in range(n, -1, -1):
+                d = d * z[j] + p
+                p = p * z[j] + cm[k]
+            if p == 0:
+                continue
+            step = 1 / (d / p - sum(1 / (z[j] - z[k]) for k in range(n) if k != j))
+            z[j] -= step
+            worst = max(worst, abs(step) / abs(z[j]))
+        if worst < mp.mpf(2) ** -(mp.mp.prec // 2):
+            return z
+    raise ValueError("no convergence")
+
+
 def _write_shard_audit(
     out_dir: Path,
     dataset_id: str,
@@ -1593,6 +1638,7 @@ def _write_shard_audit(
     meta: Dict[str, Any],
     bits: int = 320,
     force: bool = False,
+    newton_polygon: bool = False,
 ) -> None:
     """Shard of square-free cases (mpmath.polyroots, Newton-polished, checked
     against an exact Sturm count) and closed-form cases (rational factors
@@ -1622,7 +1668,11 @@ def _write_shard_audit(
             cf = np.array([float(x) for x in c], dtype=np.float64)
             cm = [mp_exact(x) for x in cf]
         dcm = [k * cm[k] for k in range(1, len(cm))]
-        zs = mp.polyroots(list(reversed(cm)), maxsteps=2000, extraprec=2 * bits)
+        if newton_polygon:
+            with mp.workprec(2 * bits):
+                zs = _aberth_newton_polygon(cm, mp)
+        else:
+            zs = mp.polyroots(list(reversed(cm)), maxsteps=2000, extraprec=2 * bits)
         clean: List[Any] = []
         for z in zs:
             z = mp.mpc(z)
@@ -2485,6 +2535,148 @@ def gen_v9_audit_v5_cases(out_dir: Path) -> None:
     )
 
 
+def gen_v9_audit_v6_cases(out_dir: Path) -> None:
+    """Quartics of the sixth round of an external audit.
+
+    quartic_audit_v6_scales: coefficients or roots of very different sizes.
+    2^-206 x^4 + 2^206 x^3 + x^2 + 2^206 x + 2^-206 lost its two finite real
+    roots to an overflow in the resolvent cubic, and
+    2^-384 x^4 + 2^384 x^3 + x^2 + x + 1 gave NaN.  No single scale of x fits
+    these quartics.
+
+    quartic_cmplx_audit_v6_scales: the same with complex coefficients, and
+    2^-k x^4 + x^3 - 2 x^2 + x + 2^-k i, k from 40 to 90, on which the factor
+    refinement converged to a wrong point from k = 53.
+
+    quartic_audit_v6_real_counts: triple and fourfold roots at points that are
+    not binary64 numbers, and quartics with a double root, or 2^-k away from
+    one, whose number of real roots is known exactly.  With x scaled by 2^250
+    the low part of c_0 / c_4 underflows, and a double root was read as a
+    pair."""
+    F = Fraction
+
+    def wide(seed: int, n: int, span: int, cpx: bool) -> List[Tuple[str, List[Any]]]:
+        """Random mantissas, exponents uniform in [-span, span], some middle
+        coefficients zero, monic quotients and roots inside binary64."""
+        rng = np.random.default_rng(seed)
+        out: List[Tuple[str, List[Any]]] = []
+        while len(out) < n:
+            e = rng.integers(-span, span + 1, 5)
+            if e[0] - e[4] > 990 or e[4] - e[0] > 990 or max(e) - e[4] > 990:
+                continue
+            hull_ok = all(abs(int(e[i]) - int(e[j])) <= 990 * (j - i) for i in range(5) for j in range(i + 1, 5))
+            m = rng.uniform(1.0, 2.0, 5) * rng.choice([-1.0, 1.0], 5)
+            c: List[Any] = [float(m[k]) * 2.0 ** int(e[k]) for k in range(5)]
+            for k in (1, 2, 3):
+                if rng.random() < 0.15:
+                    c[k] = 0.0
+            if cpx:
+                th = rng.integers(0, 4, 5)
+                mi = rng.uniform(-1.0, 1.0, 5)
+                c = [complex(x, float(mi[k]) * abs(x)) if th[k] < 2 else (complex(0.0, x) if th[k] == 2 else complex(x, 0.0))
+                     for k, x in enumerate(c)]
+            if hull_ok:
+                out.append((f"w{span}_{len(out):03d}", c))
+        return out
+
+    sq: List[Tuple[str, Sequence[float]]] = [
+        ("R206", [2.0 ** -206, 2.0 ** 206, 1.0, 2.0 ** 206, 2.0 ** -206]),
+        ("R359", [2.0 ** -359, 1.0, 1.0, 1.0, 2.0 ** -359]),
+        ("R384", [1.0, 1.0, 1.0, 2.0 ** 384, 2.0 ** -384]),
+    ]
+    for k in range(20, 241, 20):
+        for mid in (1.0, -1.0, 0.0, 3.0):
+            sq.append((f"recip_k{k}_m{int(mid)}", [2.0 ** -k, 2.0 ** k, mid, 2.0 ** k, 2.0 ** -k]))
+    for k in range(40, 481, 40):
+        for sg in (1.0, -1.0):
+            sq.append((f"ends_k{k}_s{int(sg)}", [2.0 ** -k, 1.0, sg, 1.0, 2.0 ** -k]))
+            sq.append((f"far_k{k}_s{int(sg)}", [1.0, sg, 1.0, 2.0 ** k, 2.0 ** -k]))
+    sq += wide(601, 120, 60, False) + wide(602, 160, 400, False) + wide(603, 120, 900, False)
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v6_scales",
+        sqfree=sq,
+        closed=[],
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(sq)} real quartics whose coefficients or roots have very different sizes, such as 2^-206 x^4 + 2^206 x^3 + x^2 + 2^206 x + 2^-206 and 2^-384 x^4 + 2^384 x^3 + x^2 + x + 1, and 400 with random exponents up to +-900: no single scale of x fits them; 320-bit oracle roots with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["extreme_scaling", "overflow_underflow", "real_root_count"],
+            "domain_tags": ["scaling"],
+            "tags": ["quartic", "real", "curated", "regression", "scaling"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12},
+        },
+    )
+
+    sqc: List[Tuple[str, Sequence[complex]]] = [
+        ("Z47", [2.0 ** -94 * 1j, 2.0 ** -12, -(2.0 ** -5), 1.0, 2.0 ** -47 * 1j]),
+    ]
+    for k in range(40, 91):
+        sqc.append((f"Z{k}", [2.0 ** -k * 1j, 1.0, -2.0, 1.0, 2.0 ** -k]))
+    sqc += wide(611, 120, 60, True) + wide(612, 160, 400, True) + wide(613, 120, 900, True)
+    _write_shard_audit(
+        out_dir,
+        "quartic_cmplx_audit_v6_scales",
+        sqfree=[(nm, [complex(x) for x in c]) for nm, c in sqc],
+        closed=[],
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(sqc)} complex quartics: 2^-k x^4 + x^3 - 2 x^2 + x + 2^-k i for k from 40 to 90, on which a factorization solver lost roots from k = 53, a case with coefficients down to 2^-94, and 400 with random exponents up to +-900; 320-bit oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["extreme_scaling", "overflow_underflow", "factor_refinement"],
+            "domain_tags": ["complex_quartic", "scaling"],
+            "tags": ["quartic", "complex", "curated", "regression", "scaling"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12},
+        },
+    )
+
+    closed: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for a, b in ((3, 1), (3, 2), (3, -4), (5, 2), (5, -3), (7, 5), (9, -2)):
+        for c_, d in ((4, 3), (1, 0), (1, -2), (6, 1), (5, 4)):
+            if a * d != b * c_:
+                closed.append((f"triple_{a}_{b}_{c_}_{d}", [((F(-b), F(a)), 3), ((F(-d), F(c_)), 1)]))
+        closed.append((f"fourfold_{a}_{b}", [((F(-b), F(a)), 4)]))
+        for c_, d, t in ((2, 1, 1), (3, 0, 2), (1, -1, 5)):
+            f = (F(d * d + t * t), F(-2 * c_ * d), F(c_ * c_))
+            closed.append((f"double_pair_{a}_{b}_{c_}_{d}_{t}", [((F(-b), F(a)), 2), (f, 1)]))
+    for j in (100, 200, 240, 250):                                               # 3 (a y - b)^2 (c y^2 + d), y = 2^j x
+        for a, b, c_, d in ((3, 4, 3, 2), (1, -6, 5, 1), (7, -2, 2, 3), (9, 4, 4, 3), (5, 3, 1, 7)):
+            closed.append((f"scaled_double_j{j}_{a}_{b}_{c_}_{d}",
+                           [((F(3),), 1), ((F(-b), F(a * 2 ** j)), 2), ((F(d), F(0), F(c_ * 4 ** j)), 1)]))
+    near: List[Tuple[str, Sequence[float]]] = []
+    for k in (40, 50, 60, 70, 80, 90, 100, 110, 120):
+        for s_ in (1.0, -1.0):
+            e = s_ * 2.0 ** -k
+            tag = "p" if s_ > 0 else "m"
+            near.append((f"P4_{tag}{k}", [e, 0.0, 1.0, -4.0, 4.0]))                # x^2 (2x - 1)^2 + e
+            near.append((f"P4x3_{tag}{k}", [3.0 * e, 0.0, 3.0, -12.0, 12.0]))
+            near.append((f"far_double_{tag}{k}", [e, 0.0, 6.0, -5.0, 1.0]))         # x^2 (x - 2)(x - 3) + e
+            near.append((f"pair_double_{tag}{k}", [e, 0.0, 5.0, -4.0, 1.0]))        # x^2 (x^2 - 4x + 5) + e
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v6_real_counts",
+        sqfree=near,
+        closed=closed,
+        bits=640,
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(near) + len(closed)} real quartics with an exactly known number of real roots: triple and fourfold rational roots such as (3x - 2)^3 (4x - 3), a double root beside a complex pair, also with x scaled by up to 2^250, and quartics 2^-k above or below one with a double root, such as the strictly positive 4x^4 - 4x^3 + x^2 + 2^-100; 640-bit oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 4,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -2515,7 +2707,8 @@ def main() -> int:
     gen_v9_audit_v4_cases(out)
     gen_v9_audit_v4_lost_roots(out)
     gen_v9_audit_v5_cases(out)
-    print(f"\nAll 77 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v6_cases(out)
+    print(f"\nAll 80 public benchmark shards generated successfully in {out}")
     return 0
 
 

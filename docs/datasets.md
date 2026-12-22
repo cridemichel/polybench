@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **77** (20 gzip-compressed `.pbench.gz`, 57 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **113,649**
-- **Total Footprint:** **33.04 MB** on-wire / **46.55 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **77 / 77** shards certified (`cert_hash` verified)
+- **Total Shards:** **80** (20 gzip-compressed `.pbench.gz`, 60 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **114,755**
+- **Total Footprint:** **33.36 MB** on-wire / **46.86 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **80 / 80** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -31,7 +31,7 @@
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 12 | 40,976 | 2–12 | real | 9.36 MB / 14.36 MB | 12/12 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
-| **Other** | 22 | 4,106 | — | — | — | — | — |
+| **Other** | 25 | 5,212 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -160,7 +160,7 @@
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (22 shards)
+### Other / Custom Shards (25 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -183,7 +183,10 @@
 | `quartic_audit_v3_cases` | 283 | 4 | real | 53b/320b | 3.3e-05 / 1.0e+30 | `always_full` | 80.1 KB | CERTIFIED (`d00974a3bb`, vieta `1.5e-32`) | 283 quartics from the third round of an external audit: a root pair decided by the low parts of the monic coefficients, 110 reciprocal quartics t x^4 + x^3 - x^2 + x + t (t = 2^-20 to 2^-129), 169 quartics x^4 + 2^-k x^2 + 2^-k (k = 1 to 900), and three quartics with double and triple roots; 320-bit oracle roots. |
 | `quartic_audit_v4_cases` | 609 | 4 | real | 53b/320b | 1.03 / 3.87 | `always_full` | 174.0 KB | CERTIFIED (`373bfb2538`, vieta `1.2e-32`) | 609 quartics from the fourth round of an external audit: S4 = 2^-65 x^4 + x^3 - x^2 + 512 x + 2^-100 and 287 of its family, 183 reciprocal quartics t x^4 + b x^3 + c x^2 + b x + t, 9 sparse x^4 + 2^m x^3 + 2^-n and 128 dyadic quartics with exponents in [-115, 115]; 320-bit mpmath oracle roots. |
 | `quartic_audit_v5_zero_root` | 774 | 4 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 213.5 KB | CERTIFIED (`4aac71098c`, vieta `8.2e-33`) | 774 quartics l x (x - r/4) (x - q/4)^2, l = 1 and 3, r and q from -9 to 9, and x^2 (p x - q)^2, p up to 9: real roots, one or two of them zero and one double, such as x (x + 1) (x - 1)^2 and x^2 (3x - 1)^2; solvers returned the double root as a conjugate pair; 320-bit closed-form oracle roots. |
+| `quartic_audit_v6_real_counts` | 155 | 4 | real | 53b/640b | 10.00 / 1.0e+30 | `always_full` | 44.7 KB | CERTIFIED (`31ad1eb787`, vieta `1.3e-32`) | 155 real quartics with an exactly known number of real roots: triple and fourfold rational roots such as (3x - 2)^3 (4x - 3), a double root beside a complex pair, also with x scaled by up to 2^250, and quartics 2^-k above or below one with a double root, such as the strictly positive 4x^4 - 4x^3 + x^2 + 2^-100; 640-bit oracle roots. |
+| `quartic_audit_v6_scales` | 499 | 4 | real | 53b/320b | 0.50 / 6.65 | `always_full` | 137.8 KB | CERTIFIED (`99c6b16d38`, vieta `2.1e-32`) | 499 real quartics whose coefficients or roots have very different sizes, such as 2^-206 x^4 + 2^206 x^3 + x^2 + 2^206 x + 2^-206 and 2^-384 x^4 + 2^384 x^3 + x^2 + x + 1, and 400 with random exponents up to +-900: no single scale of x fits them; 320-bit oracle roots with an exact Sturm count. |
 | `quartic_cmplx_audit_v4_cases` | 220 | 4 | complex | 53b/320b | 0.87 / 2.00 | `always_full` | 74.5 KB | CERTIFIED (`71412d4a70`, vieta `1.1e-32`) | 220 complex quartics from the fourth round of an external audit: C4 = x^4 + 2^-26 x^3 - 9/8 x^2 + (2^-85 + 2^-p i) x + 2^-5 (p = 128, 200), i C4, i S4, 144 of the grid x^4 + s 2^-k x^3 - b x^2 + (s' 2^-p + 2^-128 i) x + 2^-j and 72 real LDLT-step quartics times i; 320-bit mpmath oracle roots. |
+| `quartic_cmplx_audit_v6_scales` | 452 | 4 | complex | 53b/320b | 0.50 / 5.9e+13 | `always_full` | 141.9 KB | CERTIFIED (`189328594d`, vieta `2.2e-32`) | 452 complex quartics: 2^-k x^4 + x^3 - 2 x^2 + x + 2^-k i for k from 40 to 90, on which a factorization solver lost roots from k = 53, a case with coefficients down to 2^-94, and 400 with random exponents up to +-900; 320-bit oracle roots. |
 | `robotics_ik_d16` | 512 | 16 | real | 53b/256b | 37.35 / 1.1e+12 | `stratified` | 472.9 KB | CERTIFIED (`41f94f312c`, vieta `1.6e-31`) | 512 degree-16 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 | `robotics_slam_d10` | 512 | 10 | real | 53b/256b | 9.27 / 2.6e+07 | `stratified` | 304.9 KB | CERTIFIED (`bcd6d232ea`, vieta `1.2e-31`) | 512 degree-10 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 
