@@ -4389,6 +4389,76 @@
       }
     },
     {
+      "id": "poly_audit_v6_beside_cluster_d16",
+      "file": "poly_audit_v6_beside_cluster_d16.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v6_beside_cluster_d16.pbench",
+      "sha256": "af388bc0830959a2383f4d8097874f74aa4d7baeab1319432dcbb2f0a376f357",
+      "compression": "none",
+      "summary": "120 real polynomials (x - a/4)^m prod (x - k/500) of degree 16, m from 7 to 12, with coefficients rounded to binary64. One Ehrlich-Aberth approximation too many settled in the cluster, and a simple, well-conditioned root more than 0.3 away was missing from a batch result with rounding-level residuals",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "lost_roots",
+        "ehrlich_aberth_convergence",
+        "root_clusters"
+      ],
+      "domain_tags": [
+        "multiplicity"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        16,
+        16
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 70661781489976.89,
+        "p95": 1106921097704842.9,
+        "max": 2.0796128504948924e+16
+      },
+      "recommended_for": [
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 120,
+        "lanes": 120,
+        "steps": 1,
+        "size_bytes": 115479
+      },
+      "num_polys": 120,
+      "num_lanes": 120,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "max_fwd_err": 0.2
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 120,
+        "roots_verified": 1920,
+        "max_vieta_rel_err": 3.8346195022672766e-32,
+        "max_bwd_err_hp": 1.1150438017605875e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "af388bc0830959a2383f4d8097874f74aa4d7baeab1319432dcbb2f0a376f357",
+        "wire_sha256": "af388bc0830959a2383f4d8097874f74aa4d7baeab1319432dcbb2f0a376f357",
+        "certified_utc": "2026-12-22T10:23:12Z",
+        "cert_hash": "a6d6da945a02c78599a0c6a70f9a27ec744a4e8cc0f286cf5d157fc96b5b269d"
+      }
+    },
+    {
       "id": "quartic_audit_v6_real_counts",
       "file": "quartic_audit_v6_real_counts.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v6_real_counts.pbench",
