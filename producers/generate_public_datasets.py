@@ -2294,9 +2294,19 @@ def gen_v9_audit_v5_cases(out_dir: Path) -> None:
     multiplicity m the mean pull on q approximations is m - (q - 1) / 2, so one
     in excess does not leave.  The residual of every value was small.
 
-    quartic_audit_v5_zero_root: l x (x - r) (x - q)^2, l = 1 and 3.  With a zero
-    root the solver deflated a cubic, and the rounded discriminant of the
-    remaining quadratic made the double root a conjugate pair."""
+    quartic_audit_v5_zero_root: l x (x - r) (x - q)^2, l = 1 and 3, and
+    x^2 (p x - q)^2.  With a zero root the solver deflated a cubic, and the
+    rounded discriminant of the remaining quadratic made the double root a
+    conjugate pair.
+
+    poly_audit_v5_double_d03: (x - s) (p x - q)^2 with |s| up to 2^20.  The
+    vector cubic decided the double root on its imaginary part, whose rounding
+    error grows with |s|.
+
+    poly_audit_v5_beside_cluster: (x - a / 4)^m prod (x - k / 500), m up to 12,
+    with coefficients rounded to binary64, so that the multiple root becomes a
+    cluster.  One approximation too many settled in the cluster, and a simple,
+    well-conditioned root at a distance above 0.3 was missing."""
     products = [  # numerators a over 4 and multiplicities m
         "1^2 -4^8 3^3", "1^2 -2^8 3^3", "1^2 -1^8 3^3", "1^3 -4^8 3^3", "1^3 -3^8 3^3", "1^3 -2^8 -6^1",
         "1^3 -1^8 3^3", "1^3 -1^8 6^1", "1^4 -1^8", "1^4 -1^8 -6^1", "1^4 3^8 -6^1", "1^5 -3^8 6^1", "1^5 -1^8 -3^3",
@@ -2352,13 +2362,17 @@ def gen_v9_audit_v5_cases(out_dir: Path) -> None:
                     continue
                 fac = [((F(0), F(lead)), 1), ((F(-r, 4), F(1)), 1), ((F(-q, 4), F(1)), 2)]
                 quartics.append((f"l{lead}_r{r}_q{q}", fac))
+    for p in range(1, 10):
+        for q in range(-9, 10):
+            if q != 0:
+                quartics.append((f"x2_p{p}_q{q}", [((F(0), F(1)), 2), ((F(-q), F(p)), 2)]))
     _write_shard_audit(
         out_dir,
         "quartic_audit_v5_zero_root",
         sqfree=[],
         closed=quartics,
         meta={
-            "summary": f"{len(quartics)} quartics l x (x - r/4) (x - q/4)^2, l = 1 and 3, r and q from -9 to 9: four real roots, one of them zero and one double, such as x (x + 1) (x - 1)^2, whose double root a real-root solver lost on 116 of 578; 320-bit closed-form oracle roots.",
+            "summary": f"{len(quartics)} quartics l x (x - r/4) (x - q/4)^2, l = 1 and 3, r and q from -9 to 9, and x^2 (p x - q)^2, p up to 9: real roots, one or two of them zero and one double, such as x (x + 1) (x - 1)^2 and x^2 (3x - 1)^2; solvers returned the double root as a conjugate pair; 320-bit closed-form oracle roots.",
             "math_family": "audit_reported_cases",
             "failure_modes_targeted": ["zero_roots", "multiple_roots", "real_root_count"],
             "domain_tags": ["multiplicity"],
@@ -2367,6 +2381,106 @@ def gen_v9_audit_v5_cases(out_dir: Path) -> None:
             "recommended_for": ["pr_gate", "targeted_debug"],
             "sampling_policy": "always_full",
             "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    cubics: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for s in (7, 8, 9, 2**6, 2**10, 2**14, 2**20):
+        for sign in (1, -1):
+            for p in (3, 5, 6, 7, 9):
+                for q in (-2, -1, 1, 2):
+                    fac = [((F(-sign * s), F(1)), 1), ((F(-q), F(p)), 2)]
+                    cubics.append((f"s{sign * s}_p{p}_q{q}", fac))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v5_double_d03",
+        sqfree=[],
+        closed=cubics,
+        meta={
+            "summary": f"{len(cubics)} cubics (x - s) (p x - q)^2, |s| from 7 to 2^20, p up to 9, with exact binary64 coefficients, such as (x + 9) (9x + 1)^2, whose double root a vector real-root solver lost; 320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["general_poly", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    clusters = [  # a^m, then the numerators k over 500 of the simple roots
+        "-7^6 955 -647 -519 389 635 696", "-5^6 593 289 6 960 -273 390", "-2^6 529 980 339 144 -737 -629", "-7^7 69 698 -417 -576 300",
+        "-6^7 444 -936 859 201 718", "-6^7 739 325 910 469 3", "-4^7 854 513 298 658 101", "1^7 472 911 -310 332 -754", "-7^8 542 -533 -706 304",
+        "-6^8 801 -569 999 -184", "-4^8 482 877 556 750", "-3^8 360 647 389 968", "-3^8 885 612 690 406", "2^8 51 -888 -62 772",
+        "5^8 -330 -785 775 951", "-6^9 391 -477 -8", "2^9 -650 502 847", "4^9 -788 -27 129", "6^9 390 -965 44", "6^9 973 73 -843",
+        "-4^6 195 -886 324 -54 27 776 457 386", "-4^6 551 -289 168 105 389 266 868 -785", "-6^7 -93 124 883 541 780 396 -54",
+        "5^7 -140 -656 793 -972 -427 -67 -385", "6^7 -911 183 38 510 413 -454 -547", "-7^8 103 888 525 -230 -540 124", "-7^8 546 897 742 328 -77 423",
+        "-3^8 544 -648 -784 -626 951 889", "-1^8 350 -902 462 -782 -625 577", "3^8 626 -94 -638 -356 -542 856", "6^8 98 557 70 -367 499 -5",
+        "-2^9 440 -530 -86 290 542", "-2^9 88 843 588 369 128", "2^9 -153 -460 438 546 832", "2^9 -247 -433 -153 -838 -930",
+        "4^9 192 -31 -713 928 -314", "5^9 -2 -685 913 -112 -750", "7^9 -653 -958 -577 -308 -795", "7^9 -691 314 193 -773 -943",
+        "-6^10 364 84 626 806", "-5^10 350 309 -306 453", "-4^10 900 248 439 -152", "-3^10 399 859 -824 743", "-2^10 -637 714 561 503",
+        "2^10 -155 -444 -496 696", "2^10 708 -75 -676 -186", "4^10 188 782 -441 6", "5^10 -458 -754 -844 975", "5^10 -726 -311 178 -873",
+        "-3^11 216 342 573", "-3^11 3 -33 806", "2^11 430 -244 728", "2^11 859 -340 533", "3^11 -615 -831 -88", "5^11 -588 -910 -468",
+        "-3^6 -688 515 385 764 -973 8 695 -850 256 79", "6^6 368 955 554 -790 68 -889 -557 196 -45 -647",
+        "-3^7 -105 171 -650 15 342 985 860 -682 635", "-2^7 -605 -489 -839 872 681 -63 -537 326 586", "-2^7 -730 955 -556 798 595 -51 -528 283 -791",
+        "6^7 -484 -973 49 -228 372 -448 -668 -999 -689", "-7^8 -101 930 620 703 145 -78 813 -620", "-5^8 614 306 102 724 48 -389 481 -254",
+        "-3^8 888 273 -595 -150 -879 981 827 -980", "-2^8 -485 -931 290 976 -634 630 -568 784", "-2^8 230 735 287 601 509 919 -881 -559",
+        "-6^9 -345 -269 215 977 -941 944 58", "-3^9 768 -604 545 -554 -755 888 -901", "-1^9 -856 -772 -372 333 377 723 523",
+        "2^9 -462 -921 662 -105 -989 -949 -132", "2^9 -827 75 -244 508 -673 463 737", "2^9 731 -149 67 -695 -864 917 513",
+        "3^9 -323 -661 -49 -185 180 737 -352", "3^9 216 861 -195 -360 598 639 -970", "-6^10 -560 757 282 369 994 148",
+        "-2^10 188 -937 -625 -795 727 -563", "-1^10 75 -329 -304 -867 -960 551", "-1^10 947 289 -948 129 471 641", "2^10 -373 688 915 -559 835 -633",
+        "4^10 -926 -351 176 738 -216 773", "-3^11 -108 421 -979 751 240", "-2^11 -513 -624 550 -590 -998", "2^11 -47 681 846 765 981",
+        "2^11 -717 836 -271 944 -901", "3^11 -413 -327 -882 945 -8", "-2^12 309 488 818 949", "-2^12 414 -437 -476 -81", "2^12 -384 525 -568 -447",
+        "2^12 -515 -38 470 -577", "2^12 974 -473 14 -194", "-4^6 239 -980 -855 -192 780 31 903 821 -318 448 -773 -834",
+        "-4^7 52 209 19 618 169 975 738 -942 -886 419 89", "-3^7 481 609 918 -198 -629 -1000 370 122 205 -919 -743",
+        "-2^7 938 850 995 -576 -544 -923 240 -700 548 94 374", "-7^8 198 298 -679 -135 610 965 76 -578 -394 939",
+        "-4^8 -872 882 159 -700 426 790 986 -210 320 600", "-4^8 991 655 120 -888 562 92 -724 833 610 292",
+        "2^8 43 -676 -472 -304 -183 -936 543 -145 827 -635", "3^8 -429 838 913 -36 194 -908 -325 -255 1000 -496",
+        "-6^9 792 254 517 386 -417 299 46 -305 677", "-2^9 -28 -704 -810 246 709 -459 -591 574 391", "-2^9 -909 -646 -869 -521 -964 373 72 666 568",
+        "-2^9 -923 -956 541 97 950 27 229 315 774", "-2^9 799 976 179 91 -969 -32 543 254 -751", "2^9 632 -619 -440 693 -50 -747 -255 555 466",
+        "-6^10 327 -422 -87 785 436 231 849 982", "-6^10 870 -256 344 -215 383 553 -45 692", "-2^10 -505 66 586 -473 -548 -716 366 780",
+        "-1^10 -854 545 -378 -909 -434 977 -647 -570", "-1^10 813 -869 -493 993 -326 630 -767 727", "-1^10 946 532 284 402 873 -291 -470 984",
+        "-4^11 -826 228 63 416 840 637 686", "-3^11 90 -196 -975 471 538 -913 -46", "-2^11 -764 511 662 -975 235 -842 955",
+        "-1^11 -669 262 -519 -849 806 -361 -988", "3^11 -36 952 -542 536 75 -674 -752", "-1^12 -566 332 477 693 -416 885",
+        "-1^12 562 -395 -811 946 786 -693", "-1^12 976 479 -895 80 752 941", "2^12 -242 -37 -577 -826 -697 84", "2^12 469 709 -748 -321 791 602",
+        "2^12 557 -794 -297 487 987 -267", "-7^6 -104 436 -660 922 842 220 194 381 40 572 -517 -285 -438 10",
+        "-6^6 796 -926 318 -506 -75 441 204 881 851 667 -221 546 5 -949", "7^6 -952 475 -341 -418 -455 210 -177 170 19 -1000 -666 -68 89 556",
+        "-2^7 155 324 -942 806 -915 -815 -998 917 679 -53 520 938 591", "2^7 -316 -851 712 765 -940 -788 -73 -621 -274 927 -482 604 -177",
+        "6^7 425 -607 388 -885 -962 -427 113 -787 -695 -21 478 -911 -45", "7^7 -871 270 32 -544 -833 -725 647 467 -441 -213 357 -189 -921",
+        "-5^8 267 474 994 -267 52 -93 -113 87 3 205 695 301", "-1^8 362 285 94 802 453 -777 162 -998 483 894 781 203",
+        "2^8 -234 -836 -696 767 -211 -24 887 638 463 685 907 928", "4^8 -27 -110 234 -506 -854 912 -228 -162 -344 -201 -4 121",
+        "-6^9 -7 -556 768 -264 856 162 991 -287 138 233 356", "-3^9 954 404 863 156 -786 619 -610 345 -3 62 209",
+        "1^9 -515 304 -349 -311 -682 787 -653 -198 -469 -116 343", "2^9 703 -127 886 -222 723 481 591 804 -454 -74 14",
+        "5^9 -557 -949 -104 -695 -776 314 973 208 -846 -744 -158", "-4^10 -131 466 316 495 855 -657 956 -701 -873 685",
+        "-4^10 575 950 -786 -195 354 39 986 -894 331 844", "-1^10 -888 641 239 -535 608 765 -681 891 936 -631",
+        "2^10 938 -783 446 -523 -452 -643 -701 -856 -993 707", "3^10 -362 -700 -165 -859 29 -753 -382 -775 187 712",
+        "4^10 -417 -983 -139 27 -374 660 227 -16 -85 799", "-4^11 629 369 929 -326 88 821 567 -165 975",
+        "-2^11 944 206 -505 804 643 430 494 136 -953", "-1^11 -408 -646 437 963 57 -566 -339 691 832",
+        "2^11 -614 -130 -283 818 -519 755 520 -378 731", "2^11 873 -244 -450 738 -582 -54 655 819 574", "2^12 -510 -987 -164 -368 -715 -668 -793 561",
+    ]
+    rounded: List[Tuple[str, Sequence[float]]] = []
+    for i, line in enumerate(clusters):
+        head, *ks = line.split()
+        a, m = (int(t) for t in head.split("^"))
+        c = [F(1)]
+        for root in [F(a, 4)] * m + [F(int(k), 500) for k in ks]:
+            c = [(c[j - 1] if j > 0 else F(0)) - (root * c[j] if j < len(c) else F(0)) for j in range(len(c) + 1)]
+        rounded.append((f"d{len(c) - 1}_a{a}e{m}_{i:03d}", [float(x) for x in c]))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v5_beside_cluster",
+        sqfree=rounded,
+        closed=[],
+        meta={
+            "summary": f"{len(rounded)} real polynomials (x - a/4)^m prod (x - k/500) of degree 12 to 20, m from 6 to 12, with coefficients rounded to binary64: a cluster and simple, well-conditioned roots more than 0.3 away from it, one of which an Ehrlich-Aberth solver lost to an approximation in excess in the cluster; 320-bit mpmath oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["lost_roots", "ehrlich_aberth_convergence", "root_clusters"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["general_poly", "real", "curated", "regression", "multiplicity"],
+            "recommended_for": ["targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2},
         },
     )
 
@@ -2401,7 +2515,7 @@ def main() -> int:
     gen_v9_audit_v4_cases(out)
     gen_v9_audit_v4_lost_roots(out)
     gen_v9_audit_v5_cases(out)
-    print(f"\nAll 73 public benchmark shards generated successfully in {out}")
+    print(f"\nAll 77 public benchmark shards generated successfully in {out}")
     return 0
 
 
