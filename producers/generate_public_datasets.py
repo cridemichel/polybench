@@ -1669,8 +1669,9 @@ def _write_shard_audit(
             cm = [mp_exact(x) for x in cf]
         dcm = [k * cm[k] for k in range(1, len(cm))]
         if newton_polygon:
+            nz = next(k for k, x in enumerate(cm) if x != 0)                     # exact roots at 0
             with mp.workprec(2 * bits):
-                zs = _aberth_newton_polygon(cm, mp)
+                zs = [mp.mpc(0)] * nz + _aberth_newton_polygon(cm[nz:], mp)
         else:
             zs = mp.polyroots(list(reversed(cm)), maxsteps=2000, extraprec=2 * bits)
         clean: List[Any] = []
@@ -2772,6 +2773,220 @@ def gen_v9_audit_v6_cases(out_dir: Path) -> None:
     )
 
 
+def gen_v9_audit_v7_cases(out_dir: Path) -> None:
+    """Quartics and cubics of the seventh round of an external audit.
+
+    quartic_audit_v7_real_counts: products of rational factors plus a constant
+    2^-k that decides how many roots are real.  x (x - 1)^3 + 2^-60 has two real
+    roots and came back with four, x^2 (3x - 1)^2 + 2^-k has none and came back
+    with two.  k stops at 180 for a triple root and at 120 for a double one:
+    the certification reads a pair with |Im| <= 1e-20 as real.
+
+    quartic_audit_v7_zero_root: quartics with c_0 = 0.  The deflated cubic
+    x^3 + 2^k x^2 + 2^-k x - 2^k lost its roots 1 and -1 from k = 54.
+
+    quartic_audit_v7_extreme_scales: close roots with coefficients up to
+    2^+-1000.  At 2^503 x^4 - ... + 2^-502 one root of a triple one was paired
+    with the root next to 0.  The close roots here are large, so that their
+    imaginary parts stay above the 1e-20 of the certification.
+
+    poly_audit_v7_close_roots_d03: cubics with two or three close roots, on
+    which a batch solver returned a wrong number of real roots."""
+    F = Fraction
+
+    near: List[Tuple[str, Sequence[float]]] = []
+    shapes: List[Tuple[str, Sequence[Tuple[int, int, int]]]] = [                  # (p, q, m): (p x - q)^m
+        ("T1", [(1, 0, 1), (1, 1, 3)]), ("T3", [(1, 0, 1), (3, 2, 3)]), ("T7", [(1, 0, 1), (7, -5, 3)]),
+        ("U3", [(1, 0, 2), (3, 1, 2)]), ("U5", [(1, 0, 2), (5, -7, 2)]), ("V1", [(1, 0, 2), (1, 1, 1), (2, -3, 1)]),
+        ("W7", [(1, 0, 1), (7, 5, 2), (3, 4, 1)]), ("W3", [(1, 0, 1), (3, -2, 2), (1, 5, 1)]),
+    ]
+    for nm, fac in shapes:
+        c = [F(1)]
+        for p, q, m in fac:
+            for _ in range(m):
+                c = [(p * c[j - 1] if j > 0 else F(0)) - (q * c[j] if j < len(c) else F(0)) for j in range(len(c) + 1)]
+        for k in range(20, 181 if max(f[2] for f in fac) == 3 else 121, 10):
+            for sg in (1.0, -1.0):
+                near.append((f"{nm}_{'p' if sg > 0 else 'm'}{k}", [sg * 2.0 ** -k] + [float(x) for x in c[1:]]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v7_real_counts",
+        sqfree=near,
+        closed=[],
+        bits=640,
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(near)} real quartics x^a prod (p x - q)^m + 2^-k and - 2^-k, k from 20 to 180, with exact coefficients: the constant term decides how many of the close roots are real. x (x - 1)^3 + 2^-60 has two real roots and x^2 (3x - 1)^2 + 2^-120 has none; 640-bit oracle roots with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    zero: List[Tuple[str, Sequence[float]]] = []
+    for k in list(range(50, 70, 2)) + list(range(80, 501, 60)):
+        B = 2.0 ** k
+        for lead in (1.0, 3.0, -(2.0 ** -40)):
+            for sg in (1.0, -1.0):
+                zero.append((f"X{k}_{lead:g}_{'p' if sg > 0 else 'm'}", [0.0, -lead * sg * B, lead / B, lead * sg * B, lead]))
+    rng = np.random.default_rng(20261223)
+    while len(zero) < 108 + 200:                                                 # x times a random wide cubic
+        e = rng.integers(-300, 301, 4)
+        m = rng.uniform(1.0, 2.0, 4) * rng.choice([-1.0, 1.0], 4)
+        zero.append((f"wide_{len(zero) - 108:03d}", [0.0] + [float(m[j]) * 2.0 ** int(e[j]) for j in range(4)]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v7_zero_root",
+        sqfree=zero,
+        closed=[],
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(zero)} real quartics with an exact root 0: x (x^3 + 2^k x^2 + 2^-k x - 2^k) and multiples, whose roots 1 and -1 a deflation solver lost from k = 54, and x times 200 cubics with random exponents up to +-300; 320-bit oracle roots with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["lost_roots", "extreme_scaling", "real_root_count"],
+            "domain_tags": ["scaling"],
+            "tags": ["quartic", "real", "curated", "regression", "scaling"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    lost = [  # ascending coefficients on which a wrong number of real roots came out
+        "0x0p+0 -0x1p+919 -0x1p+857 -0x1.c000000000000p+660 -0x1.8800000000000p+462",
+        "0x0p+0 0x1p+670 0x1.8800000000000p+473 0x1.5000000000000p+161 0x1.2000000000000p-153",
+        "-0x1p+430 0x0p+0 0x1p+452 -0x1.c000000000000p-1 0x1.8800000000000p-455",
+        "0x0p+0 0x1p+72 0x1.2000000000000p+298 0x1.5000000000000p+100 0x1.8800000000000p-100",
+        "-0x1p+958 0x0p+0 0x1.9000000000000p+1003 0x1.1800000000000p+550 0x1.8800000000000p+94",
+        "0x0p+0 -0x1p-190 0x1.4400000000000p-14 -0x1.f800000000000p-384 0x1.8800000000000p-755",
+        "0x0p+0 0x1p+257 0x1.8800000000000p+31 0x1.f800000000000p-345 0x1.4400000000000p-722",
+        "0x0p+0 0x1p+721 0x1.8800000000000p+540 0x1.5000000000000p+233 0x1.2000000000000p-76",
+        "0x0p+0 -0x1p+213 0x1.4400000000000p+164 -0x1.6800000000000p-25 0x1.9000000000000p-216",
+        "0x0p+0 0x1p+735 -0x1p+659 0x1.8000000000000p+410 -0x1.2000000000000p+160",
+        "0x0p+0 0x1p+841 0x1.2000000000000p+672 0x1.5000000000000p+434 0x1.8800000000000p+194",
+        "0x0p+0 -0x1p-318 -0x1p-317 -0x1.8000000000000p-522 -0x1.2000000000000p-728",
+        "-0x1p+454 0x0p+0 0x1p+467 0x1.2000000000000p+0 0x1.4400000000000p-469",
+        "-0x1p+446 0x0p+0 0x1p+402 0x1.c000000000000p-43 0x1.8800000000000p-489",
+        "0x0p+0 0x1.b000000000001p+366 0x1.4400000000000p+124 0x1.6800000000000p-121 0x1.c000000000000p-368",
+        "0x0p+0 0x1p+268 0x1.4400000000000p+160 0x1.f800000000000p-55 0x1.8800000000000p-271",
+        "0x0p+0 -0x1p+203 0x1.8800000000000p+42 -0x1.5000000000000p-178 0x1.2000000000000p-400",
+        "0x0p+0 0x1p+228 0x1.2000000000000p+92 0x1.b000000000000p-141 0x1.4400000000000p-375",
+        "-0x1p+732 0x0p+0 0x1p+846 -0x1.2000000000000p+401 0x1.4400000000000p-46",
+        "0x0p+0 -0x1p+355 0x1.4400000000000p+205 -0x1.f800000000000p-17 0x1.8800000000000p-240",
+        "-0x1p+480 0x0p+0 0x1p+433 -0x1.8000000000000p-24 0x1.2000000000000p-482",
+        "-0x1p+466 0x0p+0 0x1.8800000000000p+452 -0x1.f800000000000p-15 0x1.4400000000000p-483",
+        "0x0p+0 0x1p+282 0x1.2000000000000p+127 0x1.e000000000000p-122 0x1.9000000000000p-372",
+        "0x0p+0 0x1p+429 0x1.8800000000000p+282 0x1.f800000000000p-74 0x1.4400000000000p-431",
+        "-0x1p+979 0x0p+0 0x1p+949 0x1.8000000000000p+479 0x1.2000000000000p+8",
+        "0x0p+0 0x1.9500000000000p+775 -0x1.1940000000000p+487 0x1.0400000000000p+197 -0x1.3ffffffffffffp-95",
+        "0x0p+0 -0x1p+456 -0x1.8800000000000p+223 -0x1.5000000000000p-163 -0x1.2000000000000p-551",
+        "0x0p+0 -0x1p+204 -0x1.2000000000000p+205 -0x1.5000000000000p+0 -0x1.8800000000000p-207",
+        "-0x1p+454 0x0p+0 0x1.9000000000000p+482 0x1.e000000000000p-1 0x1.2000000000000p-485",
+        "0x0p+0 0x1p+116 0x1.2000000000000p-37 0x1.e000000000000p-273 0x1.9000000000000p-510",
+        "0x0p+0 -0x1p+210 0x1.9000000000000p+374 -0x1.e000000000000p-65 0x1.2000000000000p-505",
+        "0x0p+0 0x1p-38 -0x1.8800000000000p-73 0x1.5000000000000p-303 -0x1.2000000000000p-535",
+        "0x0p+0 0x1p-341 0x1.8800000000000p-471 0x1.5000000000000p-704 0x1.2000000000000p-939",
+        "0x0p+0 -0x1p+241 -0x1.4400000000000p+204 -0x1.f800000000000p-19 -0x1.8800000000000p-243",
+        "0x0p+0 0x1p+56 0x1p-38 0x1.8000000000000p-251 0x1.2000000000000p-465",
+        "0x0p+0 -0x1p+202 0x1.8800000000000p+210 -0x1.5000000000000p+0 0x1.2000000000000p-212",
+        "0x0p+0 -0x1p+523 0x1p+533 -0x1.2000000000000p+320 0x1.4400000000000p+105",
+        "-0x1p+533 0x0p+0 0x1.8800000000000p+525 -0x1.f800000000000p+69 0x1.4400000000000p-388",
+        "-0x1p+440 0x0p+0 0x1.9000000000000p+478 0x1.e000000000000p-1 0x1.2000000000000p-481",
+        "0x0p+0 0x1p+374 0x1.8800000000000p+236 0x1.8800000000000p-69 0x1.8800000000000p-376",
+        "0x0p+0 -0x1p+319 0x1.9000000000000p+201 -0x1.1800000000000p-14 0x1.8800000000000p-232",
+    ]
+    far: List[Tuple[str, Sequence[float]]] = [(f"count_{i:03d}", [float.fromhex(t) for t in line.split()]) for i, line in enumerate(lost)]
+    for nm, fac in shapes[:7]:                                                   # 2^g P(2^-h x), the largest coefficient near 2^1000 or the smallest near 2^-1000
+        c = [F(1)]
+        for p, q, m in fac:
+            for _ in range(m):
+                c = [(p * c[j - 1] if j > 0 else F(0)) - (q * c[j] if j < len(c) else F(0)) for j in range(len(c) + 1)]
+        for h, k in ((60, 98), (100, 98), (140, 110), (180, 120), (200, 90), (226, 98)):
+            for sg in (1.0, -1.0):
+                e = [-k] + [math.frexp(float(c[j]))[1] - h * j for j in range(1, 5) if c[j] != 0]
+                g = 1000 - max(e) if sg > 0 else -1000 - min(e)
+                far.append((f"{nm}_h{h}_{'p' if sg > 0 else 'm'}{k}", [math.ldexp(sg, g - k)] + [math.ldexp(float(c[j]), g - h * j) for j in range(1, 5)]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v7_extreme_scales",
+        sqfree=far,
+        closed=[],
+        bits=1280,
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(far)} real quartics with close roots and exponents up to +-1000: {len(lost)} on which a solver returned a wrong number of real roots, and {len(far) - len(lost)} of the form 2^g P(2^-h x) with P = x^a prod (p x - q)^m +- 2^-k; 1280-bit oracle roots with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["extreme_scaling", "multiple_roots", "real_root_count"],
+            "domain_tags": ["scaling", "multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "scaling", "multiplicity"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    reported = [  # ascending coefficients on which the real-root count was wrong
+        "-0x1.eb03a281237e8p+2 0x1.756f1fee5bc87p+3 -0x1.7aae21003ab23p+2 0x1.0000000000000p+0",
+        "-0x1.fd72a15db7983p+2 0x1.7eb90b0c35d1bp+3 -0x1.7f5c62aae142ep+2 0x1.0000000000000p+0",
+        "0x1.acadb80adebbcp+0 0x1.0ebf0a1f51617p+2 0x1.c7ff30f1c734dp+1 0x1.0000000000000p+0",
+        "-0x1.15fa367ca111ap-5 0x1.41fbe4af731c3p-2 -0x1.f146b90d152ccp-1 0x1.0000000000000p+0",
+        "-0x1.291dce241ca18p+7 0x1.50994084c559bp+6 -0x1.fc6fc3b8375f1p+3 0x1.0000000000000p+0",
+        "-0x1.fffa76b7ca0d3p-1 0x1.affce2c61a5ebp+4 -0x1.e5fe3f8eb6bc1p+7 0x1.6c80000000000p+9",
+        "-0x1.6953c1caa972dp-2 0x1.7f7f29c8526c5p+0 -0x1.0f59dc01bfd0dp+1 0x1.0000000000000p+0",
+        "-0x1.7e2564700a864p+3 0x1.f58fbd1ab05f4p+3 -0x1.b6dc9996bf70ap+2 0x1.0000000000000p+0",
+        "-0x1.f3ff1fccb1e29p+6 0x1.517f9b1c2a6edp+9 -0x1.2fbfd2997f9bap+10 0x1.6c80000000000p+9",
+        "-0x1.bab2e8830b141p+1 0x1.b71a7bd92b712p+2 -0x1.225bb0927e857p+2 0x1.0000000000000p+0",
+        "0x1.ffff52ccc0af8p-1 0x1.7fffa96664734p+1 0x1.7fffd4b334476p+1 0x1.0000000000000p+0",
+        "0x1.18bfb423dac84p+15 0x1.985dc5f3bd967p+14 0x1.8bfeeb9cbb3c6p+12 0x1.0000000000000p+9",
+        "0x1.6c9b77667405cp+8 0x1.32388c5313b32p+7 0x1.56e98a44c406dp+4 0x1.0000000000000p+0",
+        "-0x1.b1bfd2367b60dp-6 0x1.10e08a702922dp-2 -0x1.c9c9a9dc6d571p-1 0x1.0000000000000p+0",
+        "-0x1.000090d7ae4edp+9 0x1.800090d7afa7bp+7 -0x1.8000486bd8804p+4 0x1.0000000000000p+0",
+        "-0x1.b002b0914356ep+7 0x1.b001cb0b6cfeap+6 -0x1.20009903c7ebap+4 0x1.0000000000000p+0",
+        "-0x1.e840e34b0ec08p+1 0x1.d4bb72bcaf53ep+2 -0x1.2bfe8b1cca932p+2 0x1.0000000000000p+0",
+        "0x1.9212af1d658ddp-6 0x1.036cb391f4d5ap-2 0x1.be5c67b5280ecp-1 0x1.0000000000000p+0",
+        "0x1.0001751fe7f0cp+3 0x1.e001d2826b558p+5 0x1.2c0091d10c9dep+7 0x1.f400000000000p+6",
+        "0x1.6330466760f62p+7 0x1.7b240e6964d26p+6 0x1.0dce396cccb96p+4 0x1.0000000000000p+0",
+        "0x1.f400712bbca25p+6 0x1.0680279c721bep+9 0x1.6f801bba8c6afp+9 0x1.5700000000000p+8",
+        "-0x1.82c6bced765fep+2 0x1.3e82d415a6145p+3 -0x1.5db9d819df33cp+2 0x1.0000000000000p+0",
+        "0x1.61699aee86ebcp+1 0x1.79e03b777af52p+2 0x1.0d5ae85c11836p+2 0x1.0000000000000p+0",
+        "-0x1.6c8140c377169p+9 0x1.e6011d1f76c49p+7 -0x1.b0007eb89fa8fp+4 0x1.0000000000000p+0",
+        "0x1.e855ff2d84136p+1 0x1.d4c8f53283228p+2 0x1.2c02ddcfbc5e6p+2 0x1.0000000000000p+0",
+        "0x1.18ce837ddbc6cp+5 0x1.014a3cb3ad7eep+5 0x1.3a52da98019b2p+3 0x1.0000000000000p+0",
+        "-0x1.a697916f18075p-6 0x1.0c2d68bae5e87p-2 -0x1.c5d412cac6a2ep-1 0x1.0000000000000p+0",
+        "0x1.fffe460693e20p+8 0x1.1fff5a426256fp+9 0x1.afff83b1b9eadp+7 0x1.b000000000000p+4",
+    ]
+    cub: List[Tuple[str, Sequence[float]]] = [(f"count_{i:03d}", [float.fromhex(t) for t in line.split()]) for i, line in enumerate(reported)]
+    triple: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for q in (1, 2, 4, 16, 3, 5, 7, 9):
+        for p in (1, -2, 5, 13, 35, -67):
+            if math.gcd(p, q) == 1:
+                triple.append((f"triple_{p}_{q}", [((F(-p), F(q)), 3)]))
+                triple.append((f"double_{p}_{q}", [((F(-p), F(q)), 2), ((F(-p - q), F(q)), 1)]))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v7_close_roots_d03",
+        sqfree=cub,
+        closed=triple,
+        bits=640,
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(cub) + len(triple)} real cubics: {len(cub)} with close roots, on which a batch solver returned a wrong number of real roots, and {len(triple)} with an exact triple or double rational root; 640-bit oracle roots with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["general_poly", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 3,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -2803,7 +3018,8 @@ def main() -> int:
     gen_v9_audit_v4_lost_roots(out)
     gen_v9_audit_v5_cases(out)
     gen_v9_audit_v6_cases(out)
-    print(f"\nAll 82 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v7_cases(out)
+    print(f"\nAll 86 public benchmark shards generated successfully in {out}")
     return 0
 
 

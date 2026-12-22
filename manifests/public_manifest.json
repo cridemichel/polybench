@@ -4530,6 +4530,77 @@
       }
     },
     {
+      "id": "quartic_audit_v7_real_counts",
+      "file": "quartic_audit_v7_real_counts.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v7_real_counts.pbench",
+      "sha256": "8b30e4738a8a8ddf60f796e0e25eea1bac754f8e68c0578f1ae5bea03d910098",
+      "compression": "none",
+      "summary": "212 real quartics x^a prod (p x - q)^m + 2^-k and - 2^-k, k from 20 to 180, with exact coefficients: the constant term decides how many of the close roots are real. x (x - 1)^3 + 2^-60 has two real roots and x^2 (3x - 1)^2 + 2^-120 has none; 640-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "multiple_roots",
+        "real_root_count",
+        "root_separation"
+      ],
+      "domain_tags": [
+        "multiplicity"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 2797341.555957563,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 212,
+        "lanes": 212,
+        "steps": 1,
+        "size_bytes": 60165
+      },
+      "num_polys": 212,
+      "num_lanes": 212,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 212,
+        "roots_verified": 848,
+        "max_vieta_rel_err": 1.3346269382212654e-32,
+        "max_bwd_err_hp": 5.170066233328037e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "8b30e4738a8a8ddf60f796e0e25eea1bac754f8e68c0578f1ae5bea03d910098",
+        "wire_sha256": "8b30e4738a8a8ddf60f796e0e25eea1bac754f8e68c0578f1ae5bea03d910098",
+        "certified_utc": "2026-12-22T11:21:01Z",
+        "cert_hash": "1d4a8652ad4280a7adfaf413a053d912208cc48be7150faa5c23f9f0c9738803"
+      }
+    },
+    {
       "id": "quartic_audit_v6_scales",
       "file": "quartic_audit_v6_scales.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v6_scales.pbench",
@@ -4597,6 +4668,150 @@
         "wire_sha256": "d782e35ef5ef390dad9f90d627c6658800c03bcd157e9fb132ae4450ecc77739",
         "certified_utc": "2026-12-22T09:15:45Z",
         "cert_hash": "99c6b16d38de8cfc94b0a1d00976a94f0c93716601a4d9c25b806a9e529a160f"
+      }
+    },
+    {
+      "id": "quartic_audit_v7_zero_root",
+      "file": "quartic_audit_v7_zero_root.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v7_zero_root.pbench",
+      "sha256": "14cdb73d22619e9d81867e7bb90c9d83d0ce34163b2900c44980b31f65f09d5a",
+      "compression": "none",
+      "summary": "308 real quartics with an exact root 0: x (x^3 + 2^k x^2 + 2^-k x - 2^k) and multiples, whose roots 1 and -1 a deflation solver lost from k = 54, and x times 200 cubics with random exponents up to +-300; 320-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "lost_roots",
+        "extreme_scaling",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "scaling"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "scaling"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 0.6666666666666666,
+        "p95": 2.0,
+        "max": 2.000001961253167
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 308,
+        "lanes": 308,
+        "steps": 1,
+        "size_bytes": 87661
+      },
+      "num_polys": 308,
+      "num_lanes": 308,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-12,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 308,
+        "roots_verified": 1232,
+        "max_vieta_rel_err": 1.1881289244963071e-32,
+        "max_bwd_err_hp": 7.463660233819843e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "14cdb73d22619e9d81867e7bb90c9d83d0ce34163b2900c44980b31f65f09d5a",
+        "wire_sha256": "14cdb73d22619e9d81867e7bb90c9d83d0ce34163b2900c44980b31f65f09d5a",
+        "certified_utc": "2026-12-22T11:21:01Z",
+        "cert_hash": "b02cecb09c857b89701604513a735ec1f8e046051c0e5aacfc2273a4eb195987"
+      }
+    },
+    {
+      "id": "quartic_audit_v7_extreme_scales",
+      "file": "quartic_audit_v7_extreme_scales.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v7_extreme_scales.pbench",
+      "sha256": "a352a290695f1933234c06d62fc5f43961ffa49902f9a8f894aa6da49c880547",
+      "compression": "none",
+      "summary": "125 real quartics with close roots and exponents up to +-1000: 41 on which a solver returned a wrong number of real roots, and 84 of the form 2^g P(2^-h x) with P = x^a prod (p x - q)^m +- 2^-k; 1280-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "extreme_scaling",
+        "multiple_roots",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "scaling",
+        "multiplicity"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "scaling",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 1280,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 15329253750126.918,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 125,
+        "lanes": 125,
+        "steps": 1,
+        "size_bytes": 36431
+      },
+      "num_polys": 125,
+      "num_lanes": 125,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-12,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 125,
+        "roots_verified": 500,
+        "max_vieta_rel_err": 1.2015946573860522e-32,
+        "max_bwd_err_hp": 5.170066233328037e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "a352a290695f1933234c06d62fc5f43961ffa49902f9a8f894aa6da49c880547",
+        "wire_sha256": "a352a290695f1933234c06d62fc5f43961ffa49902f9a8f894aa6da49c880547",
+        "certified_utc": "2026-12-22T12:04:19Z",
+        "cert_hash": "4475b53b0c06cae6012579923be7ea2dcd1b6779c468db051cbac9b3bf9928a1"
       }
     },
     {
@@ -4738,6 +4953,77 @@
         "wire_sha256": "0db1c14515a9981854c6b4901015d5bc49d74221d7ea5cd062d7f5c34e222745",
         "certified_utc": "2026-12-22T01:03:32Z",
         "cert_hash": "7fab80ec79315fcfa387e60c6f9aa9d2a8cb4bed8cf2a0475eee0d3e57a9891b"
+      }
+    },
+    {
+      "id": "poly_audit_v7_close_roots_d03",
+      "file": "poly_audit_v7_close_roots_d03.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v7_close_roots_d03.pbench",
+      "sha256": "fc83234e854c26e4f52c2a0a30e78d28f13b427066fc1bbd0ba747a6395369dc",
+      "compression": "none",
+      "summary": "112 real cubics: 28 with close roots, on which a batch solver returned a wrong number of real roots, and 84 with an exact triple or double rational root; 640-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "multiple_roots",
+        "real_root_count",
+        "root_separation"
+      ],
+      "domain_tags": [
+        "multiplicity"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        3,
+        3
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 3,
+      "condition_number_summary": {
+        "median": 1e+30,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 112,
+        "lanes": 112,
+        "steps": 1,
+        "size_bytes": 26448
+      },
+      "num_polys": 112,
+      "num_lanes": 112,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-12,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 112,
+        "roots_verified": 336,
+        "max_vieta_rel_err": 1.1377801517610748e-32,
+        "max_bwd_err_hp": 3.4666738998970245e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "fc83234e854c26e4f52c2a0a30e78d28f13b427066fc1bbd0ba747a6395369dc",
+        "wire_sha256": "fc83234e854c26e4f52c2a0a30e78d28f13b427066fc1bbd0ba747a6395369dc",
+        "certified_utc": "2026-12-22T11:21:01Z",
+        "cert_hash": "e400d2339a23b1dd2f777cec98a7ea976c18adbe226462c1f6b39e85665342e9"
       }
     },
     {
