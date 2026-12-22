@@ -4887,6 +4887,78 @@
       }
     },
     {
+      "id": "quartic_audit_v9_triple_far",
+      "file": "quartic_audit_v9_triple_far.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v9_triple_far.pbench",
+      "sha256": "5983af4eb8ecff63c1999bab6ed492c20b10dc692f2734723b4fee313461cbff",
+      "compression": "none",
+      "summary": "356 real quartics with exact coefficients: (vx - w)^3 (x - b 2^k), k from 32 to 56, a triple root beside a far root, and x (x - 1)^2 (x + 2^-52) with its mirror, a small root beside a double root.  The sums that tell these roots apart cancel in floating point.  640-bit closed-form oracle roots.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "multiple_roots",
+        "real_root_count",
+        "root_separation"
+      ],
+      "domain_tags": [
+        "multiplicity"
+      ],
+      "tags": [
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 3,
+      "condition_number_summary": {
+        "median": 1e+30,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 356,
+        "lanes": 356,
+        "steps": 1,
+        "size_bytes": 101562
+      },
+      "num_polys": 356,
+      "num_lanes": 356,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "max_fwd_err": 0.2,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 356,
+        "roots_verified": 1424,
+        "max_vieta_rel_err": 1.3446492702630882e-32,
+        "max_bwd_err_hp": 3.2228267498607173e-78,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "5983af4eb8ecff63c1999bab6ed492c20b10dc692f2734723b4fee313461cbff",
+        "wire_sha256": "5983af4eb8ecff63c1999bab6ed492c20b10dc692f2734723b4fee313461cbff",
+        "certified_utc": "2026-12-22T20:13:42Z",
+        "cert_hash": "d0b3ff7b1f609b1ffe1ec8e9f84f0f1454ed071d99042e0b99700aa3341da039"
+      }
+    },
+    {
       "id": "poly_audit_v5_beside_cluster",
       "file": "poly_audit_v5_beside_cluster.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v5_beside_cluster.pbench",
@@ -5617,6 +5689,367 @@
         "wire_sha256": "2f8acd617368c65df87abd42bcd669d6aae992118c4195a6f8168b17a81c2d4b",
         "certified_utc": "2026-12-22T15:37:44Z",
         "cert_hash": "ef62c982df25e0459d7e31d2204f45add0c778c92784e925dd557387337a96be"
+      }
+    },
+    {
+      "id": "poly_audit_v9_scales_d05",
+      "file": "poly_audit_v9_scales_d05.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v9_scales_d05.pbench",
+      "sha256": "c1731c6fde8f1b7111a90d303efc4b4f47421da494d24accf10fd3343dcf7b4c",
+      "compression": "none",
+      "summary": "152 real polynomials 2^k x^5 + s x - 2^-j, k from 350 to 1000 and j from 20 to 1000: a root near s 2^-j and roots of size 2^(-k/4).  Scaled, the constant term nears 2^-1051, where rounding bounds must include gradual underflow.  640-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "extreme_scaling",
+        "lost_roots",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "scaling"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "scaling"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        5,
+        5
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 3.111507638930571e-61,
+        "p95": 2.284785235946438e-27,
+        "max": 2.284785235946438e-27
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 152,
+        "lanes": 152,
+        "steps": 1,
+        "size_bytes": 52605
+      },
+      "num_polys": 152,
+      "num_lanes": 152,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 152,
+        "roots_verified": 760,
+        "max_vieta_rel_err": 1.1705941503642733e-32,
+        "max_bwd_err_hp": 7.545714624089494e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "c1731c6fde8f1b7111a90d303efc4b4f47421da494d24accf10fd3343dcf7b4c",
+        "wire_sha256": "c1731c6fde8f1b7111a90d303efc4b4f47421da494d24accf10fd3343dcf7b4c",
+        "certified_utc": "2026-12-22T20:13:39Z",
+        "cert_hash": "46feea3687d8718c03811618a573e133436859b7d40dd2d4df54999f37756282"
+      }
+    },
+    {
+      "id": "poly_audit_v9_scales_d24",
+      "file": "poly_audit_v9_scales_d24.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v9_scales_d24.pbench",
+      "sha256": "43434126f4cc9a9d595bc4217d7ab5005e50b32b991a51e48a6c6e22955a2e6d",
+      "compression": "none",
+      "summary": "194 real polynomials 2^k x^24 + s x - 2^-j, k from 350 to 1000 and j from 20 to 1000: a root near s 2^-j and roots of size 2^(-k/23).  Scaled, the constant term nears 2^-1051, where rounding bounds must include gradual underflow.  640-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "extreme_scaling",
+        "lost_roots",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "scaling"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "scaling"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        24,
+        24
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 2.9423451417593043e-12,
+        "p95": 2.282500709907734e-06,
+        "max": 2.368320683157346e-06
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 194,
+        "lanes": 194,
+        "steps": 1,
+        "size_bytes": 273236
+      },
+      "num_polys": 194,
+      "num_lanes": 194,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 194,
+        "roots_verified": 4656,
+        "max_vieta_rel_err": 2.2861131635556558e-32,
+        "max_bwd_err_hp": 5.8557455506024e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "43434126f4cc9a9d595bc4217d7ab5005e50b32b991a51e48a6c6e22955a2e6d",
+        "wire_sha256": "43434126f4cc9a9d595bc4217d7ab5005e50b32b991a51e48a6c6e22955a2e6d",
+        "certified_utc": "2026-12-22T20:13:40Z",
+        "cert_hash": "2e58952af9df733da39c0db8facccc4296777c48c7dcbb5b3edc3129ce6fe882"
+      }
+    },
+    {
+      "id": "poly_audit_v9_scales_d32",
+      "file": "poly_audit_v9_scales_d32.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v9_scales_d32.pbench",
+      "sha256": "0c66fae71a728c3e12dca7003823163f0d0f43aa824a5ec8c922b88adb2ecfa7",
+      "compression": "none",
+      "summary": "196 real polynomials 2^k x^32 + s x - 2^-j, k from 350 to 1000 and j from 20 to 1000: a root near s 2^-j and roots of size 2^(-k/31).  Scaled, the constant term nears 2^-1051, where rounding bounds must include gradual underflow.  640-bit oracle roots with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "extreme_scaling",
+        "lost_roots",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "scaling"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "scaling"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        32,
+        32
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 1.0993912785198368e-09,
+        "p95": 2.5759803411157712e-05,
+        "max": 2.5821325863330333e-05
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 196,
+        "lanes": 196,
+        "steps": 1,
+        "size_bytes": 363847
+      },
+      "num_polys": 196,
+      "num_lanes": 196,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 196,
+        "roots_verified": 6272,
+        "max_vieta_rel_err": 3.5642540874352613e-32,
+        "max_bwd_err_hp": 6.894804248789666e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "0c66fae71a728c3e12dca7003823163f0d0f43aa824a5ec8c922b88adb2ecfa7",
+        "wire_sha256": "0c66fae71a728c3e12dca7003823163f0d0f43aa824a5ec8c922b88adb2ecfa7",
+        "certified_utc": "2026-12-22T20:13:42Z",
+        "cert_hash": "017bbe992b886625df736e68f25158421880bd81fa5ff14a19bb283972370fed"
+      }
+    },
+    {
+      "id": "poly_audit_v9_group_d14",
+      "file": "poly_audit_v9_group_d14.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/poly_audit_v9_group_d14.pbench",
+      "sha256": "192af116b6754c10f3a6e808ab6f421cd72b771f3abbc66008cecf1d1bde1881",
+      "compression": "none",
+      "summary": "9 real polynomials (bx + 1)^10 (x^4 + 1), b = 2, -2, 3, exact and with the leading coefficient one ulp away: a group of ten near-real roots, more than a cluster pass of eight takes.  640-bit oracle roots: closed form, or with an exact Sturm count.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "root_clusters",
+        "multiple_roots",
+        "real_root_count"
+      ],
+      "domain_tags": [
+        "multiplicity",
+        "clusters"
+      ],
+      "tags": [
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "multiplicity",
+        "clusters"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        14,
+        14
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 640,
+      "multiplicity_max": 10,
+      "condition_number_summary": {
+        "median": 9423606785409244.0,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 9,
+        "lanes": 9,
+        "steps": 1,
+        "size_bytes": 8726
+      },
+      "num_polys": 9,
+      "num_lanes": 9,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-13,
+        "max_fwd_err": 0.2,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 9,
+        "roots_verified": 126,
+        "max_vieta_rel_err": 4.2520820613838505e-32,
+        "max_bwd_err_hp": 3.271365210951768e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "192af116b6754c10f3a6e808ab6f421cd72b771f3abbc66008cecf1d1bde1881",
+        "wire_sha256": "192af116b6754c10f3a6e808ab6f421cd72b771f3abbc66008cecf1d1bde1881",
+        "certified_utc": "2026-12-22T20:13:39Z",
+        "cert_hash": "c70b363dac8ed46d09075fd8fc695105219dbda0432989132ed049e6607094c3"
+      }
+    },
+    {
+      "id": "gfx_audit_v9_fp32_double_d05",
+      "file": "gfx_audit_v9_fp32_double_d05.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/gfx_audit_v9_fp32_double_d05.pbench",
+      "sha256": "de16a3fdb05c540761e2949d4fa8181e45cf328d4e0f54b37dbe534e057f1c7b",
+      "compression": "none",
+      "summary": "12 degree-5 polynomials (px - q)^2 (rx - s) (x^2 + 1) with coefficients exact in binary32: a double root beside a simple one and a conjugate pair.  In FP32 the double root splits into a pair whose imaginary part, near 2^-12, cannot be told from that of a complex pair.  320-bit closed-form oracle roots.",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "multiple_roots",
+        "real_root_count",
+        "fp32_precision_parity"
+      ],
+      "domain_tags": [
+        "multiplicity"
+      ],
+      "tags": [
+        "graphics",
+        "general_poly",
+        "real",
+        "curated",
+        "regression",
+        "fp32",
+        "multiplicity"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        5,
+        5
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 2,
+      "condition_number_summary": {
+        "median": 9.762811791383223,
+        "p95": 1e+30,
+        "max": 1e+30
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 12,
+        "lanes": 12,
+        "steps": 1,
+        "size_bytes": 5275
+      },
+      "num_polys": 12,
+      "num_lanes": 12,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 5e-15,
+        "max_fwd_err": 0.2,
+        "min_nreal_match_rate": 1.0
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 12,
+        "roots_verified": 60,
+        "max_vieta_rel_err": 9.244463733058732e-33,
+        "max_bwd_err_hp": 3.851859888774472e-33,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "de16a3fdb05c540761e2949d4fa8181e45cf328d4e0f54b37dbe534e057f1c7b",
+        "wire_sha256": "de16a3fdb05c540761e2949d4fa8181e45cf328d4e0f54b37dbe534e057f1c7b",
+        "certified_utc": "2026-12-22T20:13:39Z",
+        "cert_hash": "d0ecac55caeb71b1c4bc25ba62e708077881edd6ea90f86eed470f5435be8462"
       }
     },
     {

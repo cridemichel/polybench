@@ -3295,6 +3295,156 @@ def gen_v9_audit_v8_cases(out_dir: Path) -> None:
             },
         )
 
+
+def gen_v9_audit_v9_cases(out_dir: Path) -> None:
+    """Polynomials of the ninth round of an external audit.
+
+    poly_audit_v9_scales_dNN, degrees 5, 24 and 32: 2^k x^d + s x - 2^-j,
+    with (d - 1) j > k + 60.  The root near s 2^-j and the roots of size
+    2^(-k/(d-1)) span the binary64 range.  Scaled to a constant near
+    2^-1051, a real-only solver lost the small root on 2^350 x^5 + x -
+    2^-700, and gave 0 for -2^-850 on 2^350 x^24 - x - 2^-850.
+
+    poly_audit_v9_group_d14: (bx + 1)^10 (x^4 + 1), exact and with the
+    leading coefficient one ulp away.  A group of ten near-real roots was
+    too large for a real-only solver, which gave no real root.
+
+    gfx_audit_v9_fp32_double_d05: (px - q)^2 (rx - s) (x^2 + 1), exact in
+    binary32.  A double root splits in FP32 into a pair whose imaginary
+    part cannot be told from a complex pair's.
+
+    quartic_audit_v9_triple_far: (vx - w)^3 (x - b 2^k), exact in binary64,
+    and x (x - 1)^2 (x + 2^-52).  The sum that tells a triple root cancels
+    beside the far root; the small root beside a double one was lost the
+    same way.
+
+    Left out: the audit's x^64 + (769x - 1)^2, x^128 + R(x) with R >= 0 of
+    low degree, and s 2^-k x^d + (b 2^j x - 1)^2.  Their failing cases have a
+    conjugate pair closer to the axis than 1e-20, relative to its modulus,
+    and the certifier reads such a pair as real."""
+    F = Fraction
+
+    for d in (5, 24, 32):
+        rows: List[Tuple[str, Sequence[float]]] = []
+        for k in (350, 500, 700, 800, 900, 1000):
+            for j in (20, 52, 100, 150, 200, 260, 300, 350, 400, 475, 500, 550, 600, 700, 850, 950, 1000):
+                if (d - 1) * j <= k + 60:
+                    continue
+                for s in (-1, 1):
+                    c = [0.0] * (d + 1)                                          # ascending
+                    c[0], c[1], c[d] = -(2.0 ** -j), float(s), 2.0 ** k
+                    rows.append((f"k{k}j{j}s{s}", c))
+        _write_shard_audit(
+            out_dir,
+            f"poly_audit_v9_scales_d{d:02d}",
+            sqfree=rows,
+            closed=[],
+            bits=640,
+            newton_polygon=True,
+            meta={
+                "summary": f"{len(rows)} real polynomials 2^k x^{d} + s x - 2^-j, k from 350 to 1000 and j from 20 to 1000: a root near s 2^-j and roots of size 2^(-k/{d - 1}).  Scaled, the constant term nears 2^-1051, where rounding bounds must include gradual underflow.  640-bit oracle roots with an exact Sturm count.",
+                "math_family": "audit_reported_cases",
+                "failure_modes_targeted": ["extreme_scaling", "lost_roots", "real_root_count"],
+                "domain_tags": ["scaling"],
+                "tags": ["general_poly", "real", "curated", "regression", "scaling"],
+                "recommended_for": ["pr_gate", "targeted_debug"],
+                "sampling_policy": "always_full",
+                "default_gates": {"max_bwd_err": 1e-13, "min_nreal_match_rate": 1.0},
+            },
+        )
+
+    grp_exact: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    grp_near: List[Tuple[str, Sequence[float]]] = []
+    for b in (2, -2, 3):
+        fac = [((F(1), F(b)), 10), ((F(1), F(0), F(0), F(0), F(1)), 1)]
+        grp_exact.append((f"b{b}_exact", fac))
+        c = [F(1)]
+        for f, m in fac:
+            for _ in range(m):
+                c = [sum(c[i] * f[n - i] for i in range(len(c)) if 0 <= n - i < len(f)) for n in range(len(c) + len(f) - 1)]
+        for s in (-1, 1):
+            z = [float(x) for x in c]
+            z[-1] = float(np.nextafter(z[-1], np.inf * s))
+            grp_near.append((f"b{b}_lead{'+' if s > 0 else '-'}", z))
+    _write_shard_audit(
+        out_dir,
+        "poly_audit_v9_group_d14",
+        sqfree=grp_near,
+        closed=grp_exact,
+        bits=640,
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(grp_exact) + len(grp_near)} real polynomials (bx + 1)^10 (x^4 + 1), b = 2, -2, 3, exact and with the leading coefficient one ulp away: a group of ten near-real roots, more than a cluster pass of eight takes.  640-bit oracle roots: closed form, or with an exact Sturm count.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["root_clusters", "multiple_roots", "real_root_count"],
+            "domain_tags": ["multiplicity", "clusters"],
+            "tags": ["general_poly", "real", "curated", "regression", "multiplicity", "clusters"],
+            "multiplicity_max": 10,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    fp32: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for p, q in ((1, 1), (2, 1), (3, 2), (4, 3)):
+        for r, s in ((4, 5), (3, -1), (5, 2)):
+            fp32.append((f"d{p}_{q}_s{r}_{s}", [((F(-q), F(p)), 2), ((F(-s), F(r)), 1), ((F(1), F(0), F(1)), 1)]))
+    _write_shard_audit(
+        out_dir,
+        "gfx_audit_v9_fp32_double_d05",
+        sqfree=[],
+        closed=fp32,
+        meta={
+            "summary": f"{len(fp32)} degree-5 polynomials (px - q)^2 (rx - s) (x^2 + 1) with coefficients exact in binary32: a double root beside a simple one and a conjugate pair.  In FP32 the double root splits into a pair whose imaginary part, near 2^-12, cannot be told from that of a complex pair.  320-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "fp32_precision_parity"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["graphics", "general_poly", "real", "curated", "regression", "fp32", "multiplicity"],
+            "multiplicity_max": 2,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 5e-15, "max_fwd_err": 0.2, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+    tri: List[Tuple[str, Sequence[Tuple[Sequence[Fraction], int]]]] = []
+    for v in (1, 2, 3, 5, 7, 9, 11, 13, 31):
+        for w in (1, 3, 5, 7, 11, 21):
+            if math.gcd(v, w) > 1:
+                continue
+            for k in (32, 40, 44, 48, 52, 56):
+                for b in (-7, -1, 1, 7):
+                    fac = [((F(-w), F(v)), 3), ((F(-b * 2 ** k), F(1)), 1)]
+                    c = [F(1)]
+                    for f, m in fac:
+                        for _ in range(m):
+                            c = [sum(c[i] * f[n - i] for i in range(len(c)) if 0 <= n - i < len(f)) for n in range(len(c) + len(f) - 1)]
+                    if all(F(float(x)) == x for x in c):
+                        tri.append((f"v{v}w{w}k{k}b{b}", fac))
+    h = F(1, 2 ** 52)
+    for s in (1, -1):
+        tri.append((f"Q52{'p' if s > 0 else 'm'}", [((F(0), F(1)), 1), ((F(-s), F(1)), 2), ((F(s) * h, F(1)), 1)]))
+    _write_shard_audit(
+        out_dir,
+        "quartic_audit_v9_triple_far",
+        sqfree=[],
+        closed=tri,
+        bits=640,
+        meta={
+            "summary": f"{len(tri)} real quartics with exact coefficients: (vx - w)^3 (x - b 2^k), k from 32 to 56, a triple root beside a far root, and x (x - 1)^2 (x + 2^-52) with its mirror, a small root beside a double root.  The sums that tell these roots apart cancel in floating point.  640-bit closed-form oracle roots.",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["multiple_roots", "real_root_count", "root_separation"],
+            "domain_tags": ["multiplicity"],
+            "tags": ["quartic", "real", "curated", "regression", "multiplicity"],
+            "multiplicity_max": 3,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-13, "max_fwd_err": 0.2, "min_nreal_match_rate": 1.0},
+        },
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -3328,7 +3478,8 @@ def main() -> int:
     gen_v9_audit_v6_cases(out)
     gen_v9_audit_v7_cases(out)
     gen_v9_audit_v8_cases(out)
-    print(f"\nAll 94 public benchmark shards generated successfully in {out}")
+    gen_v9_audit_v9_cases(out)
+    print(f"\nAll 100 public benchmark shards generated successfully in {out}")
     return 0
 
 
