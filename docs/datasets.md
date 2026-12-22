@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **80** (20 gzip-compressed `.pbench.gz`, 60 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **114,755**
-- **Total Footprint:** **33.36 MB** on-wire / **46.86 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **80 / 80** shards certified (`cert_hash` verified)
+- **Total Shards:** **81** (20 gzip-compressed `.pbench.gz`, 61 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **115,036**
+- **Total Footprint:** **33.43 MB** on-wire / **46.94 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **81 / 81** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -30,7 +30,7 @@
 | **12. Ill-Conditioned, Clusters & Multiplicity** | 4 | 152 | 4–18 | real | 112.8 KB | 4/4 | `pr_gate`, `targeted_debug` |
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
-| **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 12 | 40,976 | 2–12 | real | 9.36 MB / 14.36 MB | 12/12 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
+| **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 13 | 41,257 | 2–12 | real | 9.44 MB / 14.44 MB | 13/13 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
 | **Other** | 25 | 5,212 | — | — | — | — | — |
 
 ## Detailed Shard Reference
@@ -143,7 +143,7 @@
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | `poly_aurentz_mp` | 22 | 5–252 | real | rat/512b | 2.9e+09 / 1.0e+30 | `always_full` | 222.7 KB | CERTIFIED (`6e0ffca3eb`, vieta `1.9e-76`) | Complete Tier-C exact rational high-precision suite: ALL 20 Aurentz et al. (2015) cases (W10-W20, uniform-20, recip W10-W20, powers of 2/10^-1, unit-20, Case 12 double roots, Vanni Noferini d12/d35, concentric d60, 19-fold+1e-15, deg-252 Case 20) + W30, Mignotte-14, shifted triple cluster solved at 512-bit MPSolve precision. |
 
-### 15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD) (12 shards)
+### 15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD) (13 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -154,6 +154,7 @@
 | `gfx_audit_v3_interval_d06` | 2 | 6 | real | 53b/320b | 5.0e+29 / 1.0e+30 | `always_full` | 1.8 KB | CERTIFIED (`e85d805f48`, vieta `0.0e+00`) | 2 degree-6 polynomials from the third round of an external audit, for [0, 1] interval solvers: two ulp pair at half, sixfold root at 1; 320-bit closed-form oracle roots. |
 | `gfx_audit_v3_interval_d08` | 2 | 8 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 2.1 KB | CERTIFIED (`8fb581f50e`, vieta `0.0e+00`) | 2 degree-8 polynomials from the third round of an external audit, for [0, 1] interval solvers: eightfold root at half, sixfold root at 1 x2p1; 320-bit closed-form oracle roots. |
 | `gfx_audit_v4_fp32_d08` | 1 | 8 | real | 53b/320b | 6.2e+04 / 4.5e+05 | `always_full` | 1.6 KB | CERTIFIED (`ebc79ebcb5`, vieta `6.2e-33`) | 1 degree-8 polynomial from the fourth round of an external audit, for [0, 1] interval solvers: (4x - 1)(3x - 1)(8x - 3)(2x - 1)(8x - 5)(3x - 2)(4x - 3)(8x - 9), coefficients exact in binary32, seven simple roots in [0, 1] within the binary32 rounding of P; 320-bit closed-form oracle roots. |
+| `gfx_audit_v6_small_roots_d04` | 281 | 4 | real | 53b/320b | 4.2e-07 / 1.2e-03 | `always_full` | 78.8 KB | CERTIFIED (`6d2d1b2366`, vieta `1.4e-32`) | 281 real quartics for [0, 1] interval and first-contact solvers: x^4 - 2^-k for k from 60 to 140, and random quartics whose leading coefficient is 2^35 to 2^120 times the others. A bracketed Newton iteration with a fixed step limit stopped up to 2e-8 away from their small, well-conditioned roots in FP64 and 2e-4 in FP32 |
 | `gfx_ccd_swept_d12_4k` | 4,096 | 12 | real | 53b/256b | 13.98 / 2.9e+07 | `stratified` | 1.87 MB / 2.81 MB | CERTIFIED (`b72f437e8a`, vieta `1.5e-31`) | 4,096 degree-12 continuous-collision-detection (CCD) swept intersection polynomials on [0, 1] (25% hit / 75% miss). |
 | `gfx_ray_bezier_d06_8k` | 8,192 | 6 | real | 53b/256b | 4.23 / 1.7e+04 | `stratified` | 1.95 MB / 3.00 MB | CERTIFIED (`f19347e554`, vieta `9.9e-32`) | 8,192 degree-6 ray-cubic-Bezier / swept-curve intersection polynomials on [0, 1] (20% hit / 80% miss). |
 | `gfx_ray_patch_d09_4k` | 4,096 | 9 | real | 53b/256b | 6.45 / 4.5e+06 | `stratified` | 1.43 MB / 2.16 MB | CERTIFIED (`929508cb63`, vieta `1.2e-31`) | 4,096 degree-9 ray-bicubic-patch / implicit surface intersection polynomials on [0, 1] (20% hit / 80% miss). |

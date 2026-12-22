@@ -2552,7 +2552,10 @@ def gen_v9_audit_v6_cases(out_dir: Path) -> None:
     not binary64 numbers, and quartics with a double root, or 2^-k away from
     one, whose number of real roots is known exactly.  With x scaled by 2^250
     the low part of c_0 / c_4 underflows, and a double root was read as a
-    pair."""
+    pair.
+
+    gfx_audit_v6_small_roots_d04: small roots on [0, 1] under a dominant x^4,
+    which takes a Newton iterate only from x to 3 x / 4 per step."""
     F = Fraction
 
     def wide(seed: int, n: int, span: int, cpx: bool) -> List[Tuple[str, List[Any]]]:
@@ -2675,6 +2678,33 @@ def gen_v9_audit_v6_cases(out_dir: Path) -> None:
             "default_gates": {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0},
         },
     )
+    # -- [0, 1]: roots from 2^-36 to 2^-10 below a dominant x^4 --
+    rng = np.random.default_rng(20261222)
+    small: List[Tuple[str, List[float]]] = [(f"x4_m2k{k}", [-(2.0 ** -k), 0.0, 0.0, 0.0, 1.0]) for k in range(60, 141)]
+    while len(small) < 81 + 200:
+        e = [int(rng.integers(-60, 6)) for _ in range(4)] + [int(rng.integers(40, 61))]
+        m = 1.0 + np.floor(rng.random(5) * 2.0 ** 20) * 2.0 ** -20                   # exact in binary32
+        s = rng.choice([-1.0, 1.0], 5)
+        if min((e[0] - e[k]) / k for k in range(1, 5)) < -36.0:                      # a root near 0, on the endpoint
+            continue
+        small.append((f"dominant_{len(small) - 81:03d}", [float(s[k] * m[k]) * 2.0 ** e[k] for k in range(5)]))
+    _write_shard_audit(
+        out_dir,
+        "gfx_audit_v6_small_roots_d04",
+        sqfree=small,
+        closed=[],
+        newton_polygon=True,
+        meta={
+            "summary": f"{len(small)} real quartics for [0, 1] interval and first-contact solvers: x^4 - 2^-k for k from 60 to 140, and random quartics whose leading coefficient is 2^35 to 2^120 times the others. A bracketed Newton iteration with a fixed step limit stopped up to 2e-8 away from their small, well-conditioned roots in FP64 and 2e-4 in FP32",
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": ["contact_detection", "fp32_precision_parity", "scaling"],
+            "domain_tags": ["contact_detection", "scaling"],
+            "tags": ["graphics", "quartic", "real", "curated", "regression", "fp32"],
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": {"max_bwd_err": 1e-12},
+        },
+    )
 
 
 def main() -> int:
@@ -2708,7 +2738,7 @@ def main() -> int:
     gen_v9_audit_v4_lost_roots(out)
     gen_v9_audit_v5_cases(out)
     gen_v9_audit_v6_cases(out)
-    print(f"\nAll 80 public benchmark shards generated successfully in {out}")
+    print(f"\nAll 81 public benchmark shards generated successfully in {out}")
     return 0
 
 

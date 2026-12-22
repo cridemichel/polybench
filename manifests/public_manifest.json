@@ -4317,6 +4317,78 @@
       }
     },
     {
+      "id": "gfx_audit_v6_small_roots_d04",
+      "file": "gfx_audit_v6_small_roots_d04.pbench",
+      "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/gfx_audit_v6_small_roots_d04.pbench",
+      "sha256": "859c2c24df689bf4f328b08355eb3eb1a6de16b3a68f70397ed6795096e0e6e3",
+      "compression": "none",
+      "summary": "281 real quartics for [0, 1] interval and first-contact solvers: x^4 - 2^-k for k from 60 to 140, and random quartics whose leading coefficient is 2^35 to 2^120 times the others. A bracketed Newton iteration with a fixed step limit stopped up to 2e-8 away from their small, well-conditioned roots in FP64 and 2e-4 in FP32",
+      "math_family": "audit_reported_cases",
+      "failure_modes_targeted": [
+        "contact_detection",
+        "fp32_precision_parity",
+        "scaling"
+      ],
+      "domain_tags": [
+        "contact_detection",
+        "scaling"
+      ],
+      "tags": [
+        "graphics",
+        "quartic",
+        "real",
+        "curated",
+        "regression",
+        "fp32"
+      ],
+      "kind": "independent",
+      "degree_range": [
+        4,
+        4
+      ],
+      "coeff_domain": "real",
+      "coeff_exact_bits": 53,
+      "oracle_bits": 320,
+      "multiplicity_max": 1,
+      "condition_number_summary": {
+        "median": 4.159727199767074e-07,
+        "p95": 0.00017329639260690196,
+        "max": 0.0012285157219363723
+      },
+      "recommended_for": [
+        "pr_gate",
+        "targeted_debug"
+      ],
+      "cost_hint": {
+        "count": 281,
+        "lanes": 281,
+        "steps": 1,
+        "size_bytes": 80690
+      },
+      "num_polys": 281,
+      "num_lanes": 281,
+      "sampling_policy": "always_full",
+      "default_sample_count": 0,
+      "default_gates": {
+        "max_bwd_err": 1e-12
+      },
+      "certification": {
+        "certifier_version": "polybench-cert-v1",
+        "status": "certified",
+        "verify_bits": 256,
+        "polys_verified": 281,
+        "roots_verified": 1124,
+        "max_vieta_rel_err": 1.369364733672195e-32,
+        "max_bwd_err_hp": 1.1078846142254869e-32,
+        "max_conj_err_hp": 0.0,
+        "nreal_mismatches": 0,
+        "raw_pbench_sha256": "859c2c24df689bf4f328b08355eb3eb1a6de16b3a68f70397ed6795096e0e6e3",
+        "wire_sha256": "859c2c24df689bf4f328b08355eb3eb1a6de16b3a68f70397ed6795096e0e6e3",
+        "certified_utc": "2026-12-22T09:56:05Z",
+        "cert_hash": "6d2d1b2366b1e09d9735a4a59cf721cfb46e6c9ac85fc7cb3a3324f0c4bc3427"
+      }
+    },
+    {
       "id": "quartic_audit_v6_real_counts",
       "file": "quartic_audit_v6_real_counts.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v6_real_counts.pbench",
