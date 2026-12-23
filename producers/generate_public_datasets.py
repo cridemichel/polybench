@@ -1301,6 +1301,7 @@ def _write_mp_root_shard(
     bits: int,
     producer: str,
     is_complex: bool = False,
+    exact_bits: int = 53,
 ) -> Path:
     """Shared tail of the mpmath-oracle writers: DD106 roots, radii, Gautschi
     condition numbers and exact real-root counts (real coefficients only),
@@ -1347,7 +1348,7 @@ def _write_mp_root_shard(
     meta_full.setdefault("created_utc", CREATED_UTC)
     meta_full.setdefault("license", "MIT")
     meta_full["oracle_bits"] = bits
-    meta_full["coeff_exact_bits"] = 53
+    meta_full["coeff_exact_bits"] = exact_bits
     pb.write_pbench_file(
         out_path,
         dataset_id=dataset_id,
@@ -1357,7 +1358,7 @@ def _write_mp_root_shard(
         coeff_encoding=pb.NumericType.FP64,
         root_encoding=pb.NumericType.DD106,
         is_complex_coeffs=is_complex,
-        coeff_exact_bits=53,
+        coeff_exact_bits=exact_bits,
         oracle_bits=bits,
         case_names=list(case_names),
         exact_nreal=None if is_complex else nreal,
@@ -1639,11 +1640,16 @@ def _write_shard_audit(
     bits: int = 320,
     force: bool = False,
     newton_polygon: bool = False,
+    closed_cmplx: Sequence[Tuple[str, int, int, Sequence[Tuple[int, int]]]] = (),
+    exact_bits: int = 53,
 ) -> None:
     """Shard of square-free cases (mpmath.polyroots, Newton-polished, checked
     against an exact Sturm count) and closed-form cases (rational factors
     with multiplicities).  Square-free cases may have complex coefficients:
-    then the whole shard is complex and the Sturm check is left out."""
+    then the whole shard is complex and the Sturm check is left out.
+    closed_cmplx holds (name, s, t, roots): 2^t prod (z - 2^s (x + iy)) over
+    the Gaussian integers (x, y), repeated for a multiple root.  exact_bits is
+    24 when every coefficient is exact in binary32: FP32 solvers then run."""
     import mpmath as mp
 
     out_path = out_dir / f"{dataset_id}.pbench"
@@ -1654,7 +1660,7 @@ def _write_shard_audit(
     names: List[str] = []
     coeffs_list: List[np.ndarray] = []
     roots_list: List[List[Any]] = []
-    is_cpx = any(isinstance(x, complex) for _, c in sqfree for x in c)
+    is_cpx = bool(closed_cmplx) or any(isinstance(x, complex) for _, c in sqfree for x in c)
 
     def mp_exact(x: float) -> Any:
         q = Fraction(float(x))
@@ -1746,8 +1752,25 @@ def _write_shard_audit(
         names.append(name)
         coeffs_list.append(np.array([float(x) for x in c], dtype=np.complex128 if is_cpx else np.float64))
         roots_list.append(zs2)
+    for name, sc, lead, rts in closed_cmplx:
+        cc = [(Fraction(1), Fraction(0))]                                        # ascending, (re, im)
+        for x, y in rts:
+            nx = [(Fraction(0), Fraction(0))] * (len(cc) + 1)
+            for i, (u, v) in enumerate(cc):
+                nx[i] = (nx[i][0] - u * x + v * y, nx[i][1] - u * y - v * x)
+                nx[i + 1] = (nx[i + 1][0] + u, nx[i + 1][1] + v)
+            cc = nx
+        n_ = len(rts)
+        cc = [(u * Fraction(2) ** (sc * (n_ - i) + lead), v * Fraction(2) ** (sc * (n_ - i) + lead)) for i, (u, v) in enumerate(cc)]
+        if any(Fraction(float(w)) != w for uv in cc for w in uv):
+            raise ValueError(f"{name}: coefficients are not exact in binary64")
+        names.append(name)
+        coeffs_list.append(np.array([complex(float(u), float(v)) for u, v in cc], dtype=np.complex128))
+        roots_list.append([mp.mpc(mp.ldexp(x, sc), mp.ldexp(y, sc)) for x, y in rts])
+    if exact_bits == 24 and any(np.any(c.astype(np.complex64) != c) for c in coeffs_list):
+        raise ValueError(f"{dataset_id}: coefficients are not exact in binary32")
     _write_mp_root_shard(out_path, dataset_id, names, coeffs_list, roots_list, meta, bits,
-                         f"mpmath-polyroots-and-closed-form-{bits}bit", is_complex=is_cpx)
+                         f"mpmath-polyroots-and-closed-form-{bits}bit", is_complex=is_cpx, exact_bits=exact_bits)
 
 
 def gen_v9_audit_reported_cases(out_dir: Path) -> None:
@@ -3445,6 +3468,215 @@ def gen_v9_audit_v9_cases(out_dir: Path) -> None:
     )
 
 
+def gen_v9_audit_v10_cases(out_dir: Path) -> None:
+    """Polynomials of the tenth round: an internal audit of the C API.
+
+    poly_audit_v10_quadratic_d02: squares (ax - b)^2; (ax - b)(cx - d) with
+    ad - bc = 1 and a, c near 2^13; and (r 2^s, q, 2^-s), whose roots are of
+    size 2^s.  c0 / c2 and (c1 / 2 c2)^2 leave the binary64 range although
+    the coefficients and the roots do not.
+
+    quartic_audit_v10_settle: roots 1 + h a, 1 + h b, 1 + h (p +- i q),
+    h = 2^-12 or 2^-13, with small integers.  A last correction moved four
+    right roots off the axis.
+
+    gfx_audit_v10_fp32_cubic_d03: exact in binary32.  Two roots of size 1
+    beside one 30 to 1000 times larger, and three roots near 2^-22 to 2^-30,
+    where products of the normalised coefficients underflow.
+
+    poly_cmplx_audit_v10_cubic_d03: (z - a)^2 (z - b) with Gaussian
+    integers, also with roots scaled by 2^-400 and 2^-450, and Gaussian
+    integer coefficients with the leading one divided by 2^20 to 2^27.
+
+    poly_audit_v10_scales_dNN, degrees 5, 6 and 8: sparse coefficients
+    +-2^u, u in [-900, 900].
+
+    poly_audit_v10_fp32_disc_dNN, degrees 32 and 64: conjugate pairs uniform
+    in the unit disc, coefficients rounded to binary32.
+
+    gfx_audit_v10_interval_dNN, degrees 3 to 8: a multiple root of order 2
+    to 7 inside (0, 1) beside simple ones, and a root at exactly 1."""
+    F = Fraction
+    rs = np.random.RandomState(1001)                                             # one seed per family
+
+    def ri(lo: int, hi: int) -> int:
+        return int(rs.randint(lo, hi + 1))
+
+    def expand(factors: Sequence[Tuple[Sequence[Fraction], int]]) -> List[Fraction]:
+        c = [F(1)]
+        for f, m in factors:
+            for _ in range(m):
+                c = [sum((c[i] * f[n - i] for i in range(len(c)) if 0 <= n - i < len(f)), F(0)) for n in range(len(c) + len(f) - 1)]
+        return c
+
+    def lin(b: int, a: int) -> Tuple[Fraction, Fraction]:
+        return (F(-b), F(a))
+
+    def meta(summary: str, modes: List[str], tags: List[str], domain: List[str], gates: Dict[str, float], mult: int = 1) -> Dict[str, Any]:
+        out: Dict[str, Any] = {
+            "summary": summary,
+            "math_family": "audit_reported_cases",
+            "failure_modes_targeted": modes,
+            "domain_tags": domain,
+            "tags": tags + ["curated", "regression"] + domain,
+            "recommended_for": ["pr_gate", "targeted_debug"],
+            "sampling_policy": "always_full",
+            "default_gates": gates,
+        }
+        if mult > 1:
+            out["multiplicity_max"] = mult
+        return out
+
+    quad: List[Tuple[str, Any]] = [(f"sq{b}_{a}", [(lin(b, a), 2)]) for a in range(1, 24) for b in range(1, 24) if math.gcd(a, b) == 1]
+    k = 0
+    while k < 60:
+        a, c = ri(2 ** 13, 2 ** 14 - 1), ri(2 ** 13, 2 ** 14 - 1)
+        if math.gcd(a, c) > 1:
+            continue
+        b = pow(c, -1, a)
+        quad.append((f"adj{k}", [(lin(b, a), 1), (lin((b * c - 1) // a, c), 1)]))
+        k += 1
+    for s in list(range(-900, -99, 100)) + list(range(100, 901, 100)):
+        for i, (r, q) in enumerate(((F(1, 2), F(-3, 2)), (F(-3), F(-2)), (F(1), F(1)), (F(5), F(2)))):
+            quad.append((f"s{s}_{i}", [((r * F(2) ** s, q, F(2) ** -s), 1)]))
+    _write_shard_audit(
+        out_dir, "poly_audit_v10_quadratic_d02", sqfree=[], closed=quad, bits=640,
+        meta=meta(f"{len(quad)} real quadratics with exact coefficients: squares (ax - b)^2, two roots with ad - bc = 1 and a, c near 2^13, and roots of size 2^s, s from -900 to 900, where c0/c2 leaves the binary64 range.  640-bit closed-form oracle roots.",
+                  ["multiple_roots", "real_root_count", "extreme_scaling"], ["general_poly", "real"], ["multiplicity", "scaling"],
+                  {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0}, 2),
+    )
+
+    settle = [(9, -8, -4, -4, 3), (9, -3, 2, 2, 4), (9, 0, 5, 0, 4), (9, 1, 6, 1, 4), (9, 3, 8, 8, 4), (10, -8, 1, 1, 7), (10, -8, 2, -8, 7),
+              (10, -8, 2, 2, 7), (10, -7, 3, 3, 7), (10, -7, 3, 3, 8), (10, -6, 3, 3, 7), (10, -5, 4, -6, 7), (10, -5, 4, -5, 7),
+              (10, -5, 4, 4, 7), (10, -5, 5, 5, 8), (10, -5, 6, 6, 8), (10, -4, 5, -5, 7), (10, -4, 5, -4, 7), (10, -4, 5, 5, 7),
+              (10, -4, 7, 7, 8), (10, -3, 7, -3, 7), (10, -3, 7, 6, 7), (10, -3, 7, 7, 7), (10, -2, 7, -3, 7), (10, -2, 7, 8, 7), (10, -1, 8, -2, 7)]
+    st: List[Tuple[str, Any]] = []
+    for e, a, b, p, q in settle:
+        for dq in (0, -1, 1):
+            h = F(1, 2 ** (e + 3))
+            x = 1 + h * p
+            fac = [((-(1 + h * a), F(1)), 1), ((-(1 + h * b), F(1)), 1), ((x * x + h * h * (q + dq) ** 2, -2 * x, F(1)), 1)]
+            if all(F(float(v)) == v for v in expand(fac)):
+                st.append((f"e{e}a{a}b{b}p{p}q{q + dq}", fac))
+    _write_shard_audit(
+        out_dir, "quartic_audit_v10_settle", sqfree=[], closed=st, bits=640,
+        meta=meta(f"{len(st)} real quartics with exact coefficients and roots 1 + h a, 1 + h b, 1 + h (p +- i q), h = 2^-12 or 2^-13: two real roots and a conjugate pair in one cluster.  640-bit closed-form oracle roots.",
+                  ["root_clusters", "real_root_count"], ["quartic", "real"], ["clusters"], {"max_bwd_err": 5e-15, "min_nreal_match_rate": 1.0}),
+    )
+
+    rs = np.random.RandomState(1002)
+    cub: List[Tuple[str, Any]] = []
+    while len(cub) < 240:
+        a, c = ri(20, 40), ri(9, 40)
+        b, d, g = ri(-a, a), ri(-c, c), (1 if ri(0, 1) else -1) * ri(30, 1000)
+        if b == 0 or d == 0 or math.gcd(a, b) > 1 or math.gcd(c, d) > 1 or b * c == a * d:
+            continue
+        fac = [(lin(b, a), 1), (lin(d, c), 1), (lin(g, 1), 1)]
+        if max(abs(v) for v in expand(fac)) < 2 ** 24:
+            cub.append((f"far{len(cub)}", fac))
+    k = 0
+    while k < 160:
+        s = 22 + 2 * (k % 5)
+        r = [(ri(-15, 15), ri(8, 16)) for _ in range(3)]
+        if any(x == 0 or math.gcd(x, y) > 1 for x, y in r) or len({F(*t) for t in r}) < 3:
+            continue
+        fac = [((F(-x) / 2 ** s, F(y)), 1) for x, y in r]
+        if all(v == 0 or (abs(v) >= F(1, 2 ** 126) and F(float(np.float32(float(v)))) == v) for v in expand(fac)):
+            cub.append((f"small{s}_{k}", fac))
+            k += 1
+    _write_shard_audit(
+        out_dir, "gfx_audit_v10_fp32_cubic_d03", sqfree=[], closed=cub, exact_bits=24,
+        meta=meta(f"{len(cub)} real cubics exact in binary32: two roots of size 1 beside one 30 to 1000 times larger, and three roots of size 2^-22 to 2^-30, where products of the normalised coefficients underflow in FP32.  320-bit closed-form oracle roots.",
+                  ["extreme_scaling", "real_root_count", "fp32_precision_parity"], ["graphics", "general_poly", "real", "fp32"], ["scaling"],
+                  {"min_nreal_match_rate": 1.0}),
+    )
+
+    rs = np.random.RandomState(1003)
+    gi = [(x, y) for x in range(-3, 4) for y in range(-3, 4) if (x, y) != (0, 0)]
+    pairs = [(a, b) for a in gi for b in gi if a != b]
+    rs.shuffle(pairs)
+    dbl = [(f"g{i}", 0, 0, [a, a, b]) for i, (a, b) in enumerate(pairs[:400])]
+    dbl += [(f"s{-s}_{i}", s, 600, [a, a, b]) for s in (-400, -450) for i, (a, b) in enumerate(pairs[:40])]
+    lead: List[Tuple[str, Sequence[complex]]] = []
+    for e in (20, 24, 27):
+        for i in range(80):
+            lead.append((f"l{e}_{i}", [complex(ri(-9, 9), ri(-9, 9)) for _ in range(3)] + [complex(math.ldexp(ri(1, 9), -e), math.ldexp(ri(-9, 9), -e))]))
+    _write_shard_audit(
+        out_dir, "poly_cmplx_audit_v10_cubic_d03", sqfree=lead, closed=[], closed_cmplx=dbl, bits=640,
+        meta=meta(f"{len(dbl) + len(lead)} complex cubics: (z - a)^2 (z - b) with Gaussian integers, the same with roots scaled by 2^-400 and 2^-450, and Gaussian-integer coefficients with the leading one divided by 2^20 to 2^27.  640-bit oracle roots, closed form for the double roots.",
+                  ["multiple_roots", "extreme_scaling", "lost_roots"], ["general_poly", "complex"], ["multiplicity", "scaling"],
+                  {"max_bwd_err": 1e-13, "max_fwd_err": 0.2}, 2),
+    )
+
+    def slopes(c: Sequence[float]) -> List[float]:
+        h: List[Tuple[int, int]] = []
+        for pt in [(j, math.frexp(abs(x))[1]) for j, x in enumerate(c) if x]:
+            while len(h) > 1 and (h[-1][1] - h[-2][1]) * (pt[0] - h[-2][0]) <= (pt[1] - h[-2][1]) * (h[-1][0] - h[-2][0]):
+                h.pop()
+            h.append(pt)
+        return [(u[1] - v[1]) / (v[0] - u[0]) for u, v in zip(h, h[1:])]
+
+    for deg in (5, 6, 8):
+        rs = np.random.RandomState(1010 + deg)
+        rows: List[Tuple[str, Sequence[float]]] = []
+        while len(rows) < 200:
+            c = [0.0] * (deg + 1)
+            for j in range(deg + 1):
+                if j in (0, deg) or ri(0, 1):
+                    c[j] = (1 if ri(0, 1) else -1) * 2.0 ** ri(-900, 900)
+            sl = slopes(c)
+            if all(-900 < x < 1000 for x in sl) and all(abs(x - y) > 4 for i, x in enumerate(sl) for y in sl[:i]):
+                rows.append((f"r{len(rows)}", c))
+        _write_shard_audit(
+            out_dir, f"poly_audit_v10_scales_d{deg:02d}", sqfree=rows, closed=[], bits=640, newton_polygon=True,
+            meta=meta(f"{len(rows)} real polynomials of degree {deg} with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count.",
+                      ["extreme_scaling", "lost_roots", "real_root_count"], ["general_poly", "real"], ["scaling"],
+                      {"max_bwd_err": 1e-13, "min_nreal_match_rate": 1.0}),
+        )
+
+    for deg, cnt in ((32, 96), (64, 24)):
+        rs = np.random.RandomState(1100 + deg)
+        rows = []
+        for i in range(cnt):
+            z = np.sqrt(rs.random_sample(deg // 2)) * np.exp(1j * np.pi * rs.random_sample(deg // 2))
+            cc = np.array([1.0])
+            for w in z:
+                cc = np.convolve(cc, [abs(w) ** 2, -2 * w.real, 1.0])
+            rows.append((f"r{i}", [float(x) for x in cc.astype(np.float32)]))
+        _write_shard_audit(
+            out_dir, f"poly_audit_v10_fp32_disc_d{deg}", sqfree=rows, closed=[], bits=640, newton_polygon=True, exact_bits=24,
+            meta=meta(f"{len(rows)} real polynomials of degree {deg} exact in binary32, from conjugate pairs uniform in the unit disc: an isolated root can be lost in FP32 without a large residual.  640-bit oracle roots with an exact Sturm count.",
+                      ["lost_roots", "fp32_precision_parity"], ["general_poly", "real", "fp32"], [], {}),
+        )
+
+    for deg in (3, 4, 5, 6, 7, 8):
+        rs = np.random.RandomState(1200 + deg)
+        iv: List[Tuple[str, Any]] = []
+        for i in range(60):
+            m = 1 if i % 3 == 2 else 2 + (i // 3) % (deg - 2)
+            while True:
+                a = ri(2, 7)
+                b = 1 if m > 1 and deg > 6 else ri(1, a - 1)
+                if math.gcd(a, b) == 1:
+                    break
+            fac = [((F(-1), F(1)), 1)] if m == 1 else [(lin(b, a), m)]
+            used = {F(1)} if m == 1 else {F(b, a)}
+            while sum(mm for _, mm in fac) < deg:
+                q = ri(1, 5)
+                p_ = ri(-6, 6)
+                if p_ == 0 or math.gcd(p_, q) > 1 or F(p_, q) in used or F(p_, q) == 1:
+                    continue
+                used.add(F(p_, q))
+                fac.append((lin(p_, q), 1))
+            if max(abs(v) for v in expand(fac)) < 2 ** 24:
+                iv.append((f"m{m}_{i}", fac))
+        _write_shard_audit(
+            out_dir, f"gfx_audit_v10_interval_d{deg:02d}", sqfree=[], closed=iv, exact_bits=24,
+            meta=meta(f"{len(iv)} degree-{deg} polynomials with small integer coefficients, exact in binary32, for [0, 1] interval solvers: a root of order 2 to {deg - 1} inside (0, 1) beside simple roots, or a simple root at exactly 1.  320-bit closed-form oracle roots.",
+                      ["multiple_roots", "real_root_count", "endpoint_roots"], ["graphics", "general_poly", "real", "fp32"], ["multiplicity"], {}, deg - 1),
+        )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "datasets_out"))
@@ -3479,6 +3711,7 @@ def main() -> int:
     gen_v9_audit_v7_cases(out)
     gen_v9_audit_v8_cases(out)
     gen_v9_audit_v9_cases(out)
+    gen_v9_audit_v10_cases(out)
     print(f"\nAll 100 public benchmark shards generated successfully in {out}")
     return 0
 
