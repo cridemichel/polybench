@@ -3649,6 +3649,47 @@ def gen_v9_audit_v10_cases(out_dir: Path) -> None:
                       ["lost_roots", "fp32_precision_parity"], ["general_poly", "real", "fp32"], [], {}),
         )
 
+    # Simple roots in the set of bits, then the multiplicities of the roots in "near".
+    miss = [
+        (2, 5, 9, 4, 0, 0), (2, 2, 7, 0, 9, 0), (2, 4, 2, 0, 12, 0), (2, 7, 8, 0, 3, 0), (2, 5, 5, 0, 0, 8), (2, 8, 3, 0, 0, 7), (2, 2, 0, 10, 6, 0),
+        (2, 3, 0, 7, 8, 0), (2, 4, 0, 4, 10, 0), (2, 3, 0, 3, 0, 12), (2, 2, 0, 0, 5, 11), (2, 6, 0, 0, 3, 9), (2, 12, 0, 0, 0, 6),
+        (2, 0, 4, 10, 4, 0), (2, 0, 5, 8, 5, 0), (2, 0, 8, 4, 6, 0), (2, 0, 4, 6, 0, 8), (2, 0, 6, 0, 11, 1), (2, 0, 0, 4, 12, 2),
+        (2, 0, 0, 9, 8, 1), (3, 2, 6, 9, 0, 0), (3, 3, 2, 12, 0, 0), (3, 2, 6, 0, 9, 0), (3, 5, 6, 0, 6, 0), (3, 6, 0, 6, 5, 0), (3, 8, 0, 0, 9, 0),
+        (3, 6, 0, 0, 0, 11), (3, 0, 0, 9, 7, 1), (4, 0, 5, 0, 9, 4), (5, 4, 9, 4, 0, 0), (5, 8, 8, 1, 0, 0), (5, 9, 6, 2, 0, 0), (5, 2, 11, 0, 4, 0),
+        (5, 4, 6, 0, 7, 0), (5, 3, 5, 0, 0, 9), (5, 5, 11, 0, 0, 1), (5, 3, 0, 6, 8, 0), (5, 5, 0, 6, 6, 0), (5, 7, 0, 2, 8, 0), (5, 4, 0, 12, 0, 1),
+        (5, 8, 0, 4, 0, 5), (5, 11, 0, 2, 0, 4), (5, 4, 0, 0, 3, 10), (5, 0, 0, 6, 8, 3), (5, 0, 0, 11, 4, 2), (7, 0, 0, 9, 4, 2),
+        (8, 5, 7, 7, 0, 0), (8, 2, 7, 0, 10, 0), (8, 4, 5, 0, 10, 0), (8, 7, 4, 0, 8, 0), (8, 4, 6, 0, 0, 9), (8, 8, 5, 0, 0, 6),
+        (8, 12, 2, 0, 0, 5), (8, 3, 0, 9, 7, 0), (8, 5, 0, 3, 11, 0), (8, 10, 0, 5, 4, 0), (8, 5, 0, 3, 0, 11), (8, 10, 0, 2, 0, 7),
+        (8, 2, 0, 0, 6, 11), (8, 7, 0, 0, 4, 8), (8, 0, 2, 0, 5, 12), (8, 0, 7, 0, 10, 2), (8, 0, 0, 5, 2, 12), (8, 0, 0, 7, 10, 2),
+        (9, 4, 8, 6, 0, 0), (9, 6, 8, 0, 0, 4), (9, 11, 4, 0, 0, 3), (9, 4, 0, 8, 0, 6), (9, 11, 0, 5, 0, 2), (9, 9, 0, 0, 4, 5),
+        (10, 3, 6, 8, 0, 0), (10, 4, 5, 0, 8, 0), (10, 11, 2, 0, 0, 4), (10, 5, 0, 3, 9, 0), (10, 10, 0, 3, 0, 4), (10, 5, 0, 0, 11, 1),
+        (10, 0, 4, 11, 2, 0), (10, 0, 8, 6, 3, 0), (10, 0, 11, 0, 6, 0), (10, 0, 0, 4, 10, 3), (11, 2, 3, 0, 0, 11), (11, 6, 0, 7, 3, 0),
+        (11, 2, 0, 11, 0, 3), (11, 12, 0, 0, 3, 1), (11, 11, 0, 0, 0, 5), (12, 2, 4, 0, 0, 11), (12, 4, 3, 0, 0, 10), (12, 9, 6, 0, 0, 2),
+        (12, 3, 0, 3, 0, 11), (12, 2, 0, 0, 3, 12), (12, 11, 0, 0, 3, 3), (12, 0, 2, 0, 10, 5), (12, 0, 0, 3, 9, 5), (12, 0, 0, 5, 0, 12),
+        (13, 11, 0, 0, 0, 5), (14, 4, 10, 0, 0, 1)
+    ]
+    simple = [(F(1), F(3)), (F(1), F(0), F(1)), (F(1), F(0), F(4)), (F(-1), F(3))]
+    near = [(F(2), F(1)), (F(7), F(4)), (F(5), F(3)), (F(3), F(2)), (F(5), F(2))]
+    ms: List[Tuple[str, Any]] = []
+    for w, *mm in miss:
+        fac = [(f, 1) for j, f in enumerate(simple) if w >> j & 1] + [(f, m) for f, m in zip(near, mm) if m]
+        if max(abs(v) for v in expand(fac)) >= 2 ** 53:
+            raise ValueError("poly_audit_v10_missing_d20: coefficient above 2^53")
+        ms.append((f"s{w}m" + "_".join(map(str, mm)), fac))
+    _write_shard_audit(
+        out_dir, "poly_audit_v10_missing_d20", sqfree=[], closed=ms, bits=640,
+        meta=meta(f"{len(ms)} real polynomials of degree 20 with integer coefficients: two or three roots of order up to 12 among -2, -7/4, -5/3, -3/2 and -5/2, beside simple roots +-1/3, +-i and +-i/2.  A solver can return one value too many for the multiple roots and none for a well-conditioned simple root.  640-bit closed-form oracle roots.",
+                  ["lost_roots", "multiple_roots"], ["general_poly", "real"], ["multiplicity"], {"max_bwd_err": 1e-13}, 12),
+    )
+
+    # (q x + 1)(x - 1)^19: FP64 spreads the 19 roots by up to 0.46.
+    wide: List[Tuple[str, Any]] = [(f"q{q}", [((F(1), F(q)), 1), ((F(-1), F(1)), 19)]) for q in range(2, 98)]
+    _write_shard_audit(
+        out_dir, "poly_audit_v10_missing_one_d20", sqfree=[], closed=wide, bits=640,
+        meta=meta(f"{len(wide)} real polynomials (q x + 1)(x - 1)^19 with q from 2 to 97 and exact integer coefficients.  A solver can return 20 values about 1 and none for the well-conditioned simple root -1/q.  640-bit closed-form oracle roots.",
+                  ["lost_roots", "multiple_roots"], ["general_poly", "real"], ["multiplicity"], {"max_bwd_err": 1e-13}, 19),
+    )
+
     for deg in (3, 4, 5, 6, 7, 8):
         rs = np.random.RandomState(1200 + deg)
         iv: List[Tuple[str, Any]] = []

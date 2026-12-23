@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **115** (20 gzip-compressed `.pbench.gz`, 95 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **121,253**
-- **Total Footprint:** **36.23 MB** on-wire / **49.73 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **115 / 115** shards certified (`cert_hash` verified)
+- **Total Shards:** **117** (20 gzip-compressed `.pbench.gz`, 97 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **121,445**
+- **Total Footprint:** **36.44 MB** on-wire / **49.95 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **117 / 117** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -32,7 +32,7 @@
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 21 | 42,029 | 2–12 | real | 9.66 MB / 14.66 MB | 21/21 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
-| **Other** | 47 | 9,692 | — | — | — | — | — |
+| **Other** | 49 | 9,884 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -179,7 +179,7 @@
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (47 shards)
+### Other / Custom Shards (49 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -192,6 +192,8 @@
 | `poly_audit_pairs_pm1_d08` | 30 | 8 | real | 53b/320b | 1.00 / 1.0e+30 | `always_full` | 16.1 KB | CERTIFIED (`b6dc7be407`, vieta `2.6e-33`) | 30 degree-8 polynomials g (x - 1/2)(x - 1/2 - s u)(x^6 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^6 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
 | `poly_audit_pairs_pm1_d16` | 30 | 16 | real | 53b/320b | 0.31 / 1.0e+30 | `always_full` | 29.2 KB | CERTIFIED (`1f30d63503`, vieta `7.8e-33`) | 30 degree-16 polynomials g (x - 1/2)(x - 1/2 - s u)(x^14 +- 1) from the third round of an external audit: a double root (s = 0) or two real roots 2 to 16 ulp apart at 1/2, next to the roots of x^14 +- 1, at common scales 1 and 2^-+500; 320-bit closed-form oracle roots. |
 | `poly_audit_reported_cases_d05` | 3 | 5 | real | 53b/320b | 2.00 / 1.0e+30 | `always_full` | 2.0 KB | CERTIFIED (`9c2b24e5df`, vieta `1.3e-33`) | 3 quintics from an external audit of fixed-precision solvers: a near-real complex pair, a triple root and a 2^1200 coefficient range; 320-bit mpmath oracle roots. |
+| `poly_audit_v10_missing_d20` | 96 | 20 | real | 53b/640b | 1.0e+30 / 1.0e+30 | `always_full` | 111.8 KB | CERTIFIED (`407a858d27`, vieta `2.7e-32`) | 96 real polynomials of degree 20 with integer coefficients: two or three roots of order up to 12 among -2, -7/4, -5/3, -3/2 and -5/2, beside simple roots +-1/3, +-i and +-i/2.  A solver can return one value too many for the multiple roots and none for a well-conditioned simple root.  640-bit closed-form oracle roots. |
+| `poly_audit_v10_missing_one_d20` | 96 | 20 | real | 53b/640b | 1.0e+30 / 1.0e+30 | `always_full` | 110.8 KB | CERTIFIED (`21fffcc652`, vieta `5.0e-33`) | 96 real polynomials (q x + 1)(x - 1)^19 with q from 2 to 97 and exact integer coefficients.  A solver can return 20 values about 1 and none for the well-conditioned simple root -1/q.  640-bit closed-form oracle roots. |
 | `poly_audit_v10_quadratic_d02` | 475 | 2 | real | 53b/640b | 1.0e+30 / 1.0e+30 | `always_full` | 78.1 KB | CERTIFIED (`6e0808d328`, vieta `1.1e-32`) | 475 real quadratics with exact coefficients: squares (ax - b)^2, two roots with ad - bc = 1 and a, c near 2^13, and roots of size 2^s, s from -900 to 900, where c0/c2 leaves the binary64 range.  640-bit closed-form oracle roots. |
 | `poly_audit_v10_scales_d05` | 200 | 5 | real | 53b/640b | 0.40 / 2.00 | `always_full` | 65.8 KB | CERTIFIED (`eb0800f096`, vieta `1.2e-32`) | 200 real polynomials of degree 5 with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count. |
 | `poly_audit_v10_scales_d06` | 200 | 6 | real | 53b/640b | 0.33 / 2.03 | `always_full` | 76.7 KB | CERTIFIED (`02a0389e1f`, vieta `1.9e-32`) | 200 real polynomials of degree 6 with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count. |
