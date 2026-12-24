@@ -8,10 +8,10 @@
 ## Catalog Summary
 
 - **Source Manifest(s):** `polybench-public-datasets-v9` (`public_manifest.json`)
-- **Total Shards:** **117** (20 gzip-compressed `.pbench.gz`, 97 raw `.pbench`)
-- **Total Oracle-Backed Polynomials:** **121,445**
-- **Total Footprint:** **36.44 MB** on-wire / **49.95 MB** uncompressed
-- **Mathematical Certification (`polybench certify`):** **117 / 117** shards certified (`cert_hash` verified)
+- **Total Shards:** **126** (20 gzip-compressed `.pbench.gz`, 106 raw `.pbench`)
+- **Total Oracle-Backed Polynomials:** **134,101**
+- **Total Footprint:** **41.13 MB** on-wire / **54.63 MB** uncompressed
+- **Mathematical Certification (`polybench certify`):** **126 / 126** shards certified (`cert_hash` verified)
 
 ## Scenario-Class Rollup
 
@@ -27,12 +27,12 @@
 | **8. High-Degree & D>64 Fallback (D = 20..70)** | 5 | 2,752 | 20–70 | real | 3.84 MB / 5.02 MB | 5/5 | `pareto_bench`, `pr_gate`, `soak` |
 | **9. Complex General-Degree (D = 8, 16)** | 3 | 1,488 | 3–16 | complex | 734.4 KB | 3/3 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **10. Warm-Start Continuation (Real & Complex)** | 5 | 8,320 | 4–8 | complex, real | 1.89 MB / 2.73 MB | 5/5 | `pareto_bench`, `pr_gate` |
-| **11. FP32 Tier-A (Real & Complex, 24-bit)** | 6 | 2,168 | 4–64 | complex, real | 1003.3 KB | 6/6 | `pareto_bench`, `pr_gate`, `targeted_debug` |
+| **11. FP32 Tier-A (Real & Complex, 24-bit)** | 7 | 2,288 | 3–64 | complex, real | 1.01 MB | 7/7 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **12. Ill-Conditioned, Clusters & Multiplicity** | 4 | 152 | 4–18 | real | 112.8 KB | 4/4 | `pr_gate`, `targeted_debug` |
 | **13. Industry Classic Suites (Jenkins–Traub & MPSolve)** | 2 | 22 | 4–15 | real | 14.3 KB | 2/2 | `pareto_bench`, `pr_gate`, `targeted_debug` |
 | **14. Tier-3 Multiprecision (Aurentz 1–20, deg 5..252)** | 1 | 22 | 5–252 | real | 222.7 KB | 1/1 | `nightly`, `pr_gate` |
 | **15. Graphics & Ray-Tracing [0, 1] (Torus, Grazing, Bézier, CCD)** | 21 | 42,029 | 2–12 | real | 9.66 MB / 14.66 MB | 21/21 | `graphics_bench`, `pareto_bench`, `pr_gate`, `soak`, `targeted_debug` |
-| **Other** | 49 | 9,884 | — | — | — | — | — |
+| **Other** | 57 | 22,420 | — | — | — | — | — |
 
 ## Detailed Shard Reference
 
@@ -120,7 +120,7 @@
 | `warm_quartic_delta_1e-4` | 2,560 (`256×10`) | 4 | real | 53b/256b | 0.89 / 6.63 | `stratified` | 401.0 KB / 701.9 KB | CERTIFIED (`de86590f95`, vieta `7.4e-32`) | 256 independent warm-start continuation trajectories x 10 steps (deg=4, delta=1e-4). |
 | `warm_quartic_delta_1e-6` | 2,560 (`256×10`) | 4 | real | 53b/256b | 0.88 / 19.45 | `stratified` | 382.4 KB / 701.9 KB | CERTIFIED (`cba891a3b1`, vieta `7.6e-32`) | 256 independent warm-start continuation trajectories x 10 steps (deg=4, delta=1e-6). |
 
-### 11. FP32 Tier-A (Real & Complex, 24-bit) (6 shards)
+### 11. FP32 Tier-A (Real & Complex, 24-bit) (7 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -130,6 +130,7 @@
 | `fp32_tier_a_d08` | 512 | 8 | real | 24b/256b | 0.94 / 33.75 | `stratified` | 230.8 KB | CERTIFIED (`129600525d`, vieta `1.1e-31`) | 512 Tier-A (<=24-bit exact FP32) degree-8 polynomials backed by 256-bit MPSolve oracle; evaluates FP32, FP64, DD106, and MPFR bit-exactly. |
 | `poly_audit_v10_fp32_disc_d32` | 96 | 32 | real | 24b/640b | 19.69 / 2.9e+07 | `always_full` | 173.7 KB | CERTIFIED (`7456bf891d`, vieta `3.9e-32`) | 96 real polynomials of degree 32 exact in binary32, from conjugate pairs uniform in the unit disc: an isolated root can be lost in FP32 without a large residual.  640-bit oracle roots with an exact Sturm count. |
 | `poly_audit_v10_fp32_disc_d64` | 24 | 64 | real | 24b/640b | 223.20 / 7.4e+07 | `always_full` | 86.1 KB | CERTIFIED (`389a78a18c`, vieta `3.7e-32`) | 24 real polynomials of degree 64 exact in binary32, from conjugate pairs uniform in the unit disc: an isolated root can be lost in FP32 without a large residual.  640-bit oracle roots with an exact Sturm count. |
+| `poly_audit_v11_fp32_d03` | 120 | 3 | real | 24b/640b | 2.3e+03 / 2.6e+05 | `always_full` | 26.7 KB | CERTIFIED (`ca532edfbe`, vieta `1.1e-32`) | 120 real cubics exact in binary32: a root near 2^-20 beside a close pair, a complex pair or a near-double root of size 2^11 to 2^12.  640-bit oracle roots with an exact Sturm count. |
 
 ### 12. Ill-Conditioned, Clusters & Multiplicity (4 shards)
 
@@ -179,7 +180,7 @@
 | `gfx_ray_torus_d04_16k` | 16,384 | 4 | real | 53b/256b | 22.45 / 1.2e+06 | `stratified` | 2.71 MB / 4.25 MB | CERTIFIED (`c2fa22e4b0`, vieta `8.2e-32`) | 16,384 authentic 3D ray-torus intersection quartics on [0, 1] (20% hit / 80% BVH-leaf miss) for graphics & ray-tracing benchmarking. |
 | `gfx_ray_torus_hits_d04_8k` | 8,192 | 4 | real | 53b/256b | 77.33 / 3.3e+05 | `stratified` | 1.39 MB / 2.13 MB | CERTIFIED (`f89cc593c2`, vieta `7.6e-32`) | 8,192 authentic 3D ray-torus intersection quartics with 100% hit rate in [0, 1] (mix of 2-hit and 4-hit torus intersections). |
 
-### Other / Custom Shards (49 shards)
+### Other / Custom Shards (57 shards)
 
 | Dataset ID | Polys (`L×T`) | Deg | Domain | Bits (`Coeff/Ora`) | $\kappa$ (`med / max`) | Policy | Size (`Wire/Raw`) | Certification | Summary |
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -198,6 +199,7 @@
 | `poly_audit_v10_scales_d05` | 200 | 5 | real | 53b/640b | 0.40 / 2.00 | `always_full` | 65.8 KB | CERTIFIED (`eb0800f096`, vieta `1.2e-32`) | 200 real polynomials of degree 5 with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count. |
 | `poly_audit_v10_scales_d06` | 200 | 6 | real | 53b/640b | 0.33 / 2.03 | `always_full` | 76.7 KB | CERTIFIED (`02a0389e1f`, vieta `1.9e-32`) | 200 real polynomials of degree 6 with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count. |
 | `poly_audit_v10_scales_d08` | 200 | 8 | real | 53b/640b | 1.4e-03 / 2.00 | `always_full` | 98.6 KB | CERTIFIED (`0099b43175`, vieta `2.5e-32`) | 200 real polynomials of degree 8 with coefficients 0 or +-2^u, u from -900 to 900, and roots inside the binary64 range: many need a scale of the variable before any product.  640-bit oracle roots with an exact Sturm count. |
+| `poly_audit_v11_scales_d03` | 160 | 3 | real | 53b/640b | 2.5e+06 / 6.0e+07 | `always_full` | 35.3 KB | CERTIFIED (`3314fcfec4`, vieta `9.7e-33`) | 160 real cubics with a close pair or a complex pair near 1, 2^-25 to 2^-19 apart, beside a root of size 2^k or 2^-k, k from 60 to 700.  640-bit oracle roots with an exact Sturm count. |
 | `poly_audit_v4_cluster_d08` | 3 | 8 | real | 53b/320b | 2.4e+16 / 1.0e+30 | `always_full` | 2.5 KB | CERTIFIED (`f0ab638cd8`, vieta `6.2e-33`) | 3 degree-8 polynomials from the fourth round of an external audit: x^2 (x - 1/2)^6 (a double root at 0 and a root of multiplicity 6 at 1/2) and the same plus or minus 2^-128, which has no multiple root; 320-bit oracle roots. |
 | `poly_audit_v4_cluster_d10` | 3 | 10 | real | 53b/320b | 1.4e+16 / 1.0e+30 | `always_full` | 2.9 KB | CERTIFIED (`a88bcb250c`, vieta `1.2e-32`) | 3 degree-10 polynomials from the fourth round of an external audit: x^2 (x - 1/2)^8 (a double root at 0 and a root of multiplicity 8 at 1/2) and the same plus or minus 2^-128, which has no multiple root; 320-bit oracle roots. |
 | `poly_audit_v4_lost_roots` | 201 | 6–40 | real | 53b/320b | 0.16 / 6.95 | `always_full` | 281.7 KB | CERTIFIED (`2972847f42`, vieta `3.6e-32`) | 201 real polynomials of degree 6 to 40 on which an Ehrlich-Aberth solver returned one simple root twice and lost another: x^12 - 2x - 1 and 139 other trinomials x^n + a x^k + b, 60 dense polynomials with integer coefficients in [-3, 3], and (x^2 + 3)(x^2 - 1)(x^2 - 4); 320-bit mpmath oracle roots. |
@@ -219,6 +221,7 @@
 | `quartic_audit_kit_cases` | 93 | 4 | real | 53b/320b | 0.50 / 1.0e+30 | `always_full` | 27.5 KB | CERTIFIED (`120ea326a7`, vieta `1.3e-32`) | 93 quartics from an external audit's verification kit: 61 with a tiny c next to a l3 in the LDLT step, four complex roots of modulus 8.5e-16, four roots within 1.5e-4 of 1, and 30 close pairs (two real roots 2 to 2^26 ulp apart, double roots, near-real conjugate pairs); 320-bit mpmath oracle roots. |
 | `quartic_audit_reported_cases` | 4 | 4 | real | 53b/320b | 1.0e+12 / 1.0e+30 | `always_full` | 2.2 KB | CERTIFIED (`5c8ad98164`, vieta `3.9e-33`) | 4 quartics from an external audit of fixed-precision solvers: a tiny c next to a l3 in the LDLT step, and four roots in one cluster at 1 (four real; a double root and a close complex pair); 320-bit mpmath oracle roots. |
 | `quartic_audit_v10_settle` | 78 | 4 | real | 53b/640b | 7.4e+09 / 6.8e+10 | `always_full` | 22.6 KB | CERTIFIED (`9c2ecd3c6f`, vieta `0.0e+00`) | 78 real quartics with exact coefficients and roots 1 + h a, 1 + h b, 1 + h (p +- i q), h = 2^-12 or 2^-13: two real roots and a conjugate pair in one cluster.  640-bit closed-form oracle roots. |
+| `quartic_audit_v11_scales` | 376 | 4 | real | 53b/640b | 1.87 / 1.0e+30 | `always_full` | 104.2 KB | CERTIFIED (`b64de84044`, vieta `9.1e-33`) | 376 real quartics: a close pair beside a root of size 2^k or 2^-k, a pair of size 2^-k beside one of size 2^k, a group of size 2^s beside the root 0, and an exact double root -2^s beside a root of size 1.  640-bit oracle roots, closed form for the last two families. |
 | `quartic_audit_v3_cases` | 283 | 4 | real | 53b/320b | 3.3e-05 / 1.0e+30 | `always_full` | 80.1 KB | CERTIFIED (`d00974a3bb`, vieta `1.5e-32`) | 283 quartics from the third round of an external audit: a root pair decided by the low parts of the monic coefficients, 110 reciprocal quartics t x^4 + x^3 - x^2 + x + t (t = 2^-20 to 2^-129), 169 quartics x^4 + 2^-k x^2 + 2^-k (k = 1 to 900), and three quartics with double and triple roots; 320-bit oracle roots. |
 | `quartic_audit_v4_cases` | 609 | 4 | real | 53b/320b | 1.03 / 3.87 | `always_full` | 174.0 KB | CERTIFIED (`373bfb2538`, vieta `1.2e-32`) | 609 quartics from the fourth round of an external audit: S4 = 2^-65 x^4 + x^3 - x^2 + 512 x + 2^-100 and 287 of its family, 183 reciprocal quartics t x^4 + b x^3 + c x^2 + b x + t, 9 sparse x^4 + 2^m x^3 + 2^-n and 128 dyadic quartics with exponents in [-115, 115]; 320-bit mpmath oracle roots. |
 | `quartic_audit_v5_zero_root` | 774 | 4 | real | 53b/320b | 1.0e+30 / 1.0e+30 | `always_full` | 213.5 KB | CERTIFIED (`4aac71098c`, vieta `8.2e-33`) | 774 quartics l x (x - r/4) (x - q/4)^2, l = 1 and 3, r and q from -9 to 9, and x^2 (p x - q)^2, p up to 9: real roots, one or two of them zero and one double, such as x (x + 1) (x - 1)^2 and x^2 (3x - 1)^2; solvers returned the double root as a conjugate pair; 320-bit closed-form oracle roots. |
@@ -230,6 +233,12 @@
 | `quartic_audit_v9_triple_far` | 356 | 4 | real | 53b/640b | 1.0e+30 / 1.0e+30 | `always_full` | 99.2 KB | CERTIFIED (`d0b3ff7b1f`, vieta `1.3e-32`) | 356 real quartics with exact coefficients: (vx - w)^3 (x - b 2^k), k from 32 to 56, a triple root beside a far root, and x (x - 1)^2 (x + 2^-52) with its mirror, a small root beside a double root.  The sums that tell these roots apart cancel in floating point.  640-bit closed-form oracle roots. |
 | `quartic_cmplx_audit_v4_cases` | 220 | 4 | complex | 53b/320b | 0.87 / 2.00 | `always_full` | 74.5 KB | CERTIFIED (`71412d4a70`, vieta `1.1e-32`) | 220 complex quartics from the fourth round of an external audit: C4 = x^4 + 2^-26 x^3 - 9/8 x^2 + (2^-85 + 2^-p i) x + 2^-5 (p = 128, 200), i C4, i S4, 144 of the grid x^4 + s 2^-k x^3 - b x^2 + (s' 2^-p + 2^-128 i) x + 2^-j and 72 real LDLT-step quartics times i; 320-bit mpmath oracle roots. |
 | `quartic_cmplx_audit_v6_scales` | 452 | 4 | complex | 53b/320b | 0.50 / 5.9e+13 | `always_full` | 141.9 KB | CERTIFIED (`189328594d`, vieta `2.2e-32`) | 452 complex quartics: 2^-k x^4 + x^3 - 2 x^2 + x + 2^-k i for k from 40 to 90, on which a factorization solver lost roots from k = 53, a case with coefficients down to 2^-94, and 400 with random exponents up to +-900; 320-bit oracle roots. |
+| `quartic_toms1010_stat_a` | 2,000 | 4 | real | 53b/320b | 1.06 / 3.1e+05 | `stratified` | 813.6 KB | CERTIFIED (`37b2b89269`, vieta `1.3e-32`) | 2000 real quartics of sample A of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: four real roots uniform in [-0.5, 0.5].  The planted roots are stored beside the 320-bit oracle roots of the rounded coefficients. |
+| `quartic_toms1010_stat_b` | 2,000 | 4 | real | 53b/320b | 0.80 / 4.7e+04 | `stratified` | 813.6 KB | CERTIFIED (`fae936e3c5`, vieta `1.3e-32`) | 2000 real quartics of sample B of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: a conjugate pair and two real roots, all parts uniform in [-0.5, 0.5].  The planted roots are stored beside the 320-bit oracle roots of the rounded coefficients. |
+| `quartic_toms1010_stat_c` | 2,000 | 4 | real | 53b/320b | 1.18 / 3.8e+03 | `stratified` | 813.6 KB | CERTIFIED (`4d6fb3ba5c`, vieta `1.4e-32`) | 2000 real quartics of sample C of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: two conjugate pairs, all parts uniform in [-0.5, 0.5].  The planted roots are stored beside the 320-bit oracle roots of the rounded coefficients. |
+| `quartic_toms1010_stat_d` | 2,000 | 4 | real | 53b/320b | 1.56 / 1.3e+04 | `stratified` | 813.6 KB | CERTIFIED (`7c96c51937`, vieta `1.4e-32`) | 2000 real quartics of sample D of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: a conjugate pair with parts uniform in [-5e5, 5e5] and two real roots uniform in [-0.5, 0.5].  The planted roots are stored beside the 320-bit oracle roots of the rounded coefficients. |
+| `quartic_toms1010_stat_e` | 2,000 | 4 | real | 53b/320b | 3.16 / 2.8e+04 | `stratified` | 813.6 KB | CERTIFIED (`7ab7864453`, vieta `1.5e-32`) | 2000 real quartics of sample E of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: two conjugate pairs, all parts uniform in [-5e5, 5e5].  The planted roots are stored beside the 320-bit oracle roots of the rounded coefficients. |
+| `quartic_toms1010_stat_f` | 2,000 | 4 | real | 53b/320b | 0.64 / 10.00 | `stratified` | 563.5 KB | CERTIFIED (`8c32938819`, vieta `1.9e-32`) | 2000 real quartics of sample F of the statistical test of ACM TOMS Algorithm 1010, with the article's distribution: monic, the other four coefficients uniform in [-0.5, 0.5].  320-bit oracle roots. |
 | `robotics_ik_d16` | 512 | 16 | real | 53b/256b | 37.35 / 1.1e+12 | `stratified` | 472.9 KB | CERTIFIED (`41f94f312c`, vieta `1.6e-31`) | 512 degree-16 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 | `robotics_slam_d10` | 512 | 10 | real | 53b/256b | 9.27 / 2.6e+07 | `stratified` | 304.9 KB | CERTIFIED (`bcd6d232ea`, vieta `1.2e-31`) | 512 degree-10 real-root-rich polynomials modeling 5-point visual SLAM / 6R inverse kinematics workloads. |
 
