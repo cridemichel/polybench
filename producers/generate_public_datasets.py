@@ -3733,7 +3733,7 @@ def gen_v9_audit_v11_cases(out_dir: Path) -> None:
 
     quartic_audit_v11_scales: the same pair beside a root 3 and a root of
     size 2^k; x (x - a h)(x^2 - b h x + c h^2) with h = 2^s; a pair of size
-    2^-k beside a pair of size 2^k; and (x + h)^2 (3 x - n)(x - h / 2).
+    2^-k beside a pair of size 2^j; and (x + h)^2 (3 x - n)(x - h / 2).
 
     poly_audit_v11_fp32_d03: exact in binary32.  A root near 2^-20 beside
     (x - m)^2 with the coefficient m^2 moved by a few ulps, m near 2^12."""
@@ -3805,7 +3805,7 @@ def gen_v9_audit_v11_cases(out_dir: Path) -> None:
             closed.append((f"double{s}_{n}", [((h, F(1)), 2), ((F(-n), F(3)), 1), ((-h / 2, F(1)), 1)]))
     _write_shard_audit(
         out_dir, "quartic_audit_v11_scales", sqfree=rows, closed=closed, bits=640, newton_polygon=True,
-        meta=meta(f"{len(rows) + len(closed)} real quartics: a close pair beside a root of size 2^k or 2^-k, a pair of size 2^-k beside one of size 2^k, a group of size 2^s beside the root 0, and an exact double root -2^s beside a root of size 1.  640-bit oracle roots, closed form for the last two families.",
+        meta=meta(f"{len(rows) + len(closed)} real quartics: a close pair beside a root of size 2^k or 2^-k, a pair of size 2^-k beside one of size 2^j, k and j from 100 to 280, a group of size 2^s beside the root 0, and an exact double root -2^s beside a root of size 1.  640-bit oracle roots, closed form for the last two families.",
                   ["real_root_count", "extreme_scaling", "multiple_roots"], ["quartic", "real"], gates, 2),
     )
 

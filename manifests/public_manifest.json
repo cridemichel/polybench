@@ -7308,17 +7308,17 @@
         "nreal_mismatches": 0,
         "raw_pbench_sha256": "5d18a01ba324e820e145bf4684252b4fc7402a52fc8c9a503012c778e50b47a4",
         "wire_sha256": "5d18a01ba324e820e145bf4684252b4fc7402a52fc8c9a503012c778e50b47a4",
-        "certified_utc": "2026-12-24T12:13:03Z",
-        "cert_hash": "3314fcfec495380fb33a2f64216b7c6565f092bd356bce180f7913b8702f4287"
+        "certified_utc": "2026-12-24T13:05:12Z",
+        "cert_hash": "03073a03788438c67c6a15e68865e7eba773f497b3b4e791f61b52a687c9bd66"
       }
     },
     {
       "id": "quartic_audit_v11_scales",
       "file": "quartic_audit_v11_scales.pbench",
       "url": "https://github.com/cristianburrini/polybench/releases/download/datasets-v9/quartic_audit_v11_scales.pbench",
-      "sha256": "715416c6d10769c4131b575a44214502190e788f26eb4f4b7c3b533409c9dab9",
+      "sha256": "fce9d21bdfd4714ecb0b7ea433c1097c71a00ca22764fb42f5d8126462a519b6",
       "compression": "none",
-      "summary": "376 real quartics: a close pair beside a root of size 2^k or 2^-k, a pair of size 2^-k beside one of size 2^k, a group of size 2^s beside the root 0, and an exact double root -2^s beside a root of size 1.  640-bit oracle roots, closed form for the last two families.",
+      "summary": "376 real quartics: a close pair beside a root of size 2^k or 2^-k, a pair of size 2^-k beside one of size 2^j, k and j from 100 to 280, a group of size 2^s beside the root 0, and an exact double root -2^s beside a root of size 1.  640-bit oracle roots, closed form for the last two families.",
       "math_family": "audit_reported_cases",
       "failure_modes_targeted": [
         "real_root_count",
@@ -7357,7 +7357,7 @@
         "count": 376,
         "lanes": 376,
         "steps": 1,
-        "size_bytes": 106723
+        "size_bytes": 106748
       },
       "num_polys": 376,
       "num_lanes": 376,
@@ -7377,10 +7377,10 @@
         "max_bwd_err_hp": 4.1932976161135854e-33,
         "max_conj_err_hp": 0.0,
         "nreal_mismatches": 0,
-        "raw_pbench_sha256": "715416c6d10769c4131b575a44214502190e788f26eb4f4b7c3b533409c9dab9",
-        "wire_sha256": "715416c6d10769c4131b575a44214502190e788f26eb4f4b7c3b533409c9dab9",
-        "certified_utc": "2026-12-24T12:13:04Z",
-        "cert_hash": "b64de84044c033866771b4cfb0b68c343967a2fcd1b24e7037b76e77d9c9345f"
+        "raw_pbench_sha256": "fce9d21bdfd4714ecb0b7ea433c1097c71a00ca22764fb42f5d8126462a519b6",
+        "wire_sha256": "fce9d21bdfd4714ecb0b7ea433c1097c71a00ca22764fb42f5d8126462a519b6",
+        "certified_utc": "2026-12-24T13:05:12Z",
+        "cert_hash": "3ff0701cb191fc5035121b6febcbf9906677d668130561715f18400b534415f7"
       }
     },
     {
@@ -7449,8 +7449,8 @@
         "nreal_mismatches": 0,
         "raw_pbench_sha256": "7b34d737a11794eab00e178d51d2830764ea5c29f7aec47b1d7e6e3a9d681425",
         "wire_sha256": "7b34d737a11794eab00e178d51d2830764ea5c29f7aec47b1d7e6e3a9d681425",
-        "certified_utc": "2026-12-24T12:13:03Z",
-        "cert_hash": "ca532edfbe95144585f805b6fbca13ad1badd4b4ff92726ef0f8c865b7d38891"
+        "certified_utc": "2026-12-24T13:05:11Z",
+        "cert_hash": "73d1aa28dcbaa705163bb6c099af96169030e698f0e076d9c0952ccec8d0a991"
       }
     },
     {
